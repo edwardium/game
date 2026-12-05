@@ -1,0 +1,73 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ملاک باشی</title>
+<link rel="stylesheet" href="/game.css"><script src="/table.js"></script><script src="/qr.js"></script>
+<main><header><a class="brand" href="/" aria-label="انتخاب بازی"><b aria-hidden="true">⚄</b> دورهمی</a><span id="crumb">انتخاب بازی</span></header><div id="view"></div><p id="notice" role="alert"></p></main>
+<script>
+const view=document.querySelector('#view'), notice=document.querySelector('#notice');
+const room=new URLSearchParams(location.search).get('room'), colors=['#98412f','#256a60','#615296','#836021','#34688d','#863e68'];
+let state, previous='', busy=false;
+const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fa=n=>Number(n).toLocaleString('fa-IR');
+const btn=(a,t)=>'<button data-action="'+a+'">'+t+'</button>';
+async function api(data){
+  const res=await fetch('/api?room='+encodeURIComponent(room||''),{method:data?'POST':'GET',headers:{Authorization:sessionStorage.getItem('malak-'+room)||''},body:data?JSON.stringify(data):undefined});
+  const json=await res.json(); if(!res.ok)throw Error(json.error);return json;
+}
+function render(s){
+  const names=s.players.map(p=>'<span class="token" style="--ink:'+colors[p.id]+'">'+characters[p.avatar]+' '+escape(p.name)+'</span>');
+  const join=s.me==null&&!s.host&&s.phase==='lobby';
+  const oldName=view.querySelector('#name')?.value||'';
+  const oldAvatar=view.querySelector('[name=avatar]:checked')?.value;
+  const title='<small class="eyebrow">ملاک باشی / '+escape(s.city)+' · میز '+digits(room)+'</small>';
+  if(s.phase==='lobby'){
+    const url=location.protocol+'//'+s.address+'/?room='+room;
+    if(s.host){
+      const qr=qrcode(0,'M');qr.addData(url);qr.make();
+      view.innerHTML=title+'<h1>میز '+escape(s.city)+'</h1><div class="lobby"><div class="invite"><img width="260" height="260" alt="بارکد پیوستن به میز" src="'+qr.createDataURL(8,32)+'"><div><h2>با گوشی اسکن کنید</h2><p>به وای‌فای نمایشگر وصل شوید و دوربین گوشی را روی بارکد بگیرید.</p><small>یا با کد میز وارد شوید</small><strong class="code">'+digits(room)+'</strong><a class="address" href="'+escape(url)+'">'+escape(url)+'</a></div></div><div class="panel"><h2>بازیکنان میز</h2><p>'+fa(names.length)+' از ۶ نفر</p>'+names.join(' ')+(names.length<2?'<p>برای شروع، حداقل دو نفر باید وارد شوند.</p>':'')+'<button data-action="start" '+(names.length<2?'disabled':'')+'>شروع بازی</button></div></div>';
+    }else{
+      view.innerHTML=title+'<div class="panel narrow"><h1>'+ (join?'پیوستن به میز':'وارد میز شدی')+'</h1>'+(join?'<label for="name">نام بازیکن</label><input id="name" maxlength="20" autocomplete="nickname">'+chooseAvatar(s)+btn('join','پیوستن به بازی'):'<p>منتظر شروع بازی از روی نمایشگر باش.</p>')+'<section>'+names.join(' ')+'</section></div>';
+    }
+    if(join){const input=view.querySelector('#name');input.value=oldName;const saved=view.querySelector('input[name=avatar][value="'+oldAvatar+'"]');if(saved)saved.checked=true;}
+    return;
+  }
+  if(s.phase==='done'){view.innerHTML=title+'<div class="wallet"><small>برندهٔ میز</small><h1>'+names[s.turn]+'</h1></div><a class="button" href="/">بازی تازه</a>';return;}
+  const me=s.players[s.me]; document.body.classList.toggle('tv',!me);
+  view.innerHTML=title+(me?controller(s,me):table(s))+ '<details class="rules"><summary>قوانین میز</summary><p>هر بازیکن با ۱۵۰۰ سکه شروع می‌کند. عبور از شروع ۲۰۰ سکه دارد. آخرین بازیکنی که ورشکسته نشده برنده است.</p><p>جفت، یک نوبت اضافه دارد. سه جفت پیاپی تو را به زندان می‌فرستد. برای آزادی جفت بیاور، کارت آزادی خرج کن یا ۵۰ سکه وثیقه بده. در تلاش سوم آزادی اجباری است.</p><p>ملک آزاد را بخر یا به مزایده بگذار. مالک گروه کامل دو برابر اجارهٔ زمین خالی می‌گیرد و می‌تواند یکنواخت خانه بسازد. ساختمان پنجم هتل است. اجارهٔ ایستگاه‌ها با تعدادشان و اجارهٔ خدمات با مجموع تاس تعیین می‌شود.</p><p>از دفتر املاک سند بفروش یا رهن بده. ملک در رهن اجاره ندارد. ساختمان‌ها به نصف قیمت فروش می‌روند. برای بدهی، دارایی نقد کن یا ورشکستگی اعلام کن.</p></details>';
+
+}
+async function refresh(){const s=await api();const key=JSON.stringify(s);if(key!==previous){render(s);previous=key;}state=s;}
+async function poll(){try{if(!busy)await refresh();}catch(e){notice.textContent=e.message;}setTimeout(poll,900);}
+const digits=value=>String(value).replace(/[0-9]/g,n=>'۰۱۲۳۴۵۶۷۸۹'[n]);
+function menu(){
+  const page=location.hash.slice(1);
+  const titles={malak:'ملاک باشی',create:'ساخت میز',enter:'ورود به میز'};
+  document.querySelector('#crumb').textContent=titles[page]||'انتخاب بازی';
+  notice.textContent='';
+  const back='<a class="back" href="#malak">بازگشت به ملاک باشی</a>';
+  if(page==='create'){
+    view.innerHTML=back+'<div class="panel narrow"><h1>ساخت میز بازی</h1><label for="city">در کدام شهر بازی می‌کنید؟</label><select id="city"><option>تهران</option><option>شیراز</option></select>'+btn('create','ساخت میز و نمایش بارکد')+'</div>';
+  }else if(page==='enter'){
+    view.innerHTML=back+'<div class="panel narrow"><h1>ورود به میز</h1><label for="code">کد پنج‌رقمی روی نمایشگر</label><input id="code" class="pin" maxlength="5" inputmode="numeric" placeholder="ـ ـ ـ ـ ـ">'+btn('enter','ورود به میز')+'<p>برای ورود مستقیم، بارکد روی تلویزیون را با دوربین گوشی اسکن کنید.</p></div>';
+  }else if(page==='malak'){
+    view.innerHTML='<a class="back" href="#">همهٔ بازی‌ها</a><section class="hero"><small>بازی خرید و فروش محله‌ها</small><h1>ملاک باشی</h1><p>تهران یا شیراز · ۲ تا ۶ نفر · ۴۰ خانه</p><div class="actions"><a class="button" href="#create">ساخت میز بازی</a><a class="button secondary" href="#enter">ورود به میز بازی</a></div>'+art(false)+'</section>';
+  }else{
+    const spy=new URL(location.href);spy.port='5188';spy.search='';spy.hash='';
+    view.innerHTML='<h1>انتخاب بازی</h1><div class="shelf"><a class="cover estate" href="#malak">'+art(false)+'<small>خرید و فروش محله‌ها</small><h2>ملاک باشی</h2><span>انتخاب بازی　←</span></a><a class="cover spy" href="'+escape(spy.href)+'">'+art(true)+'<small>استدلال و نقش مخفی</small><h2>جاسوس</h2><span>انتخاب بازی　←</span></a></div>';
+  }
+}
+function art(spy){
+  return '<div aria-hidden="true" class="illustration '+(spy?'dossier':'deeds')+'"><i></i><i></i><i></i></div>';
+}
+if(room){document.querySelector('#crumb').textContent='ملاک باشی';poll();}else{menu();window.addEventListener('hashchange',menu);}
+view.addEventListener('keydown',e=>{if(e.key==='Enter'&&['name','code'].includes(e.target.id))view.querySelector('[data-action]').click();});
+view.onclick=async e=>{
+  const a=e.target.dataset.action;if(!a||busy)return;busy=true;notice.textContent='';
+  try{
+    if(a==='enter'){const code=document.querySelector('#code').value.trim().replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c));if(!/^\d{5}$/.test(code))throw Error('کد پنج‌رقمی را وارد کن');const check=await fetch('/api?room='+code);if(!check.ok)throw Error('میزی با این کد پیدا نشد');location.href='/?room='+code;return;}
+    if(a==='bankrupt'&&!confirm('ورشکستگی را اعلام می‌کنی؟ از رقابت این میز خارج می‌شوی.'))return;
+    const d=await api({action:a,buyer:Number(e.target.closest("article")?.querySelector(".buyer")?.value),price:Number(e.target.closest("article")?.querySelector(".ask")?.value),tile:Number(e.target.dataset.tile),avatar:document.querySelector('[name=avatar]:checked')?.value,name:document.querySelector('#name')?.value,city:document.querySelector('#city')?.value});
+    if(d.token)sessionStorage.setItem('malak-'+(d.code||room),d.token);
+    if(d.code){location.href='/?room='+d.code;return;}await refresh();
+  }catch(e){notice.textContent=e.message;}finally{busy=false;}
+};
+</script></html>

@@ -1,6 +1,6 @@
 <!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ملاک باشی</title>
-<link rel="stylesheet" href="/game.css"><script src="/table.js"></script><script src="/qr.js"></script>
+<link rel="stylesheet" href="/game.css"><link rel="stylesheet" href="/salon.css"><script src="/effects.js"></script><script src="/table.js"></script><script src="/qr.js"></script>
 <main><header><a class="brand" href="/" aria-label="انتخاب بازی"><b aria-hidden="true">⚄</b> دورهمی</a><span id="crumb">انتخاب بازی</span></header><div id="view"></div><p id="notice" role="alert"></p></main>
 <script>
 const view=document.querySelector('#view'), notice=document.querySelector('#notice');
@@ -31,11 +31,21 @@ function render(s){
     return;
   }
   if(s.phase==='done'){view.innerHTML=title+'<div class="wallet"><small>برندهٔ میز</small><h1>'+names[s.turn]+'</h1></div><a class="button" href="/">بازی تازه</a>';return;}
-  const me=s.players[s.me]; document.body.classList.toggle('tv',!me);
-  view.innerHTML=title+(me?controller(s,me):table(s))+ '<details class="rules"><summary>قوانین میز</summary><p>هر بازیکن با ۱۵۰۰ سکه شروع می‌کند. عبور از شروع ۲۰۰ سکه دارد. آخرین بازیکنی که ورشکسته نشده برنده است.</p><p>جفت، یک نوبت اضافه دارد. سه جفت پیاپی تو را به زندان می‌فرستد. برای آزادی جفت بیاور، کارت آزادی خرج کن یا ۵۰ سکه وثیقه بده. در تلاش سوم آزادی اجباری است.</p><p>ملک آزاد را بخر یا به مزایده بگذار. مالک گروه کامل دو برابر اجارهٔ زمین خالی می‌گیرد و می‌تواند یکنواخت خانه بسازد. ساختمان پنجم هتل است. اجارهٔ ایستگاه‌ها با تعدادشان و اجارهٔ خدمات با مجموع تاس تعیین می‌شود.</p><p>از دفتر املاک سند بفروش یا رهن بده. ملک در رهن اجاره ندارد. ساختمان‌ها به نصف قیمت فروش می‌روند. برای بدهی، دارایی نقد کن یا ورشکستگی اعلام کن.</p></details>';
+  const me=s.players[s.me]; document.body.classList.toggle('tv',!me);document.body.classList.toggle('hand',!!me);
+  view.innerHTML=title+(me?controller(s,me):table(s))+ '<details class="rules"><summary>قوانین میز</summary><p>هر بازیکن با ۱۵۰۰ سکه شروع می‌کند. عبور از شروع ۲۰۰ سکه دارد. آخرین بازیکنی که ورشکسته نشده برنده است.</p><p>جفت، یک نوبت اضافه دارد. سه جفت پیاپی تو را به زندان می‌فرستد. برای آزادی جفت بیاور، کارت آزادی خرج کن یا ۵۰ سکه وثیقه بده. در تلاش سوم آزادی اجباری است.</p><p>ملک آزاد را بخر یا به مزایده بگذار. مالک گروه کامل دو برابر اجارهٔ زمین خالی می‌گیرد و می‌تواند یکنواخت خانه بسازد. فاصلهٔ تعداد ساختمان‌ها در یک رنگ حداکثر یک طبقه است. برای هتل، ابتدا هر ملک گروه باید چهار خانه داشته باشد. هنگام فروش از بالاترین سطح شروع کنید. اجارهٔ ایستگاه‌ها با تعدادشان و اجارهٔ خدمات با مجموع تاس تعیین می‌شود.</p><p>از دفتر املاک سند بفروش یا رهن بده. ملک در رهن اجاره ندارد. ساختمان‌ها به نصف قیمت فروش می‌روند. سند بدون رهن و بدون ساختمان در گروه و کارت آزادی آزاد با قیمت توافقی و تأیید خریدار معامله می‌شوند. رهن سند نصف قیمت و فک آن ۵۵٪ قیمت با گرد کردن به بالا است. رهن کارت آزادی ۲۵ و فک آن ۲۸ سکه است. کارت در رهن قابل مصرف یا فروش نیست. برای بدهی، دارایی نقد کن یا ورشکستگی اعلام کن.</p></details>';
 
 }
-async function refresh(){const s=await api();const key=JSON.stringify(s);if(key!==previous){render(s);previous=key;}state=s;}
+let readSequence=0;
+async function refresh(){
+  const sequence=++readSequence,s=await api();
+  if(sequence!==readSequence)return;
+  const key=JSON.stringify(s);
+  if(key!==previous){
+    if(s.me!=null && state && (s.offer?.buyer===s.me && !state.offer || s.auction?.actor===s.me && state.auction?.actor!==s.me))controllerPage='turn';
+    render(s);showEvents(state,s);previous=key;
+  }
+  state=s;
+}
 async function poll(){try{if(!busy)await refresh();}catch(e){notice.textContent=e.message;}setTimeout(poll,900);}
 const digits=value=>String(value).replace(/[0-9]/g,n=>'۰۱۲۳۴۵۶۷۸۹'[n]);
 function menu(){
@@ -61,11 +71,13 @@ function art(spy){
 if(room){document.querySelector('#crumb').textContent='ملاک باشی';poll();}else{menu();window.addEventListener('hashchange',menu);}
 view.addEventListener('keydown',e=>{if(e.key==='Enter'&&['name','code'].includes(e.target.id))view.querySelector('[data-action]').click();});
 view.onclick=async e=>{
+  const page=e.target.closest('[data-page]')?.dataset.page;
+  if(page && state?.me!=null){controllerPage=page;render(state);return;}
   const a=e.target.dataset.action;if(!a||busy)return;busy=true;notice.textContent='';
   try{
     if(a==='enter'){const code=document.querySelector('#code').value.trim().replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c));if(!/^\d{5}$/.test(code))throw Error('کد پنج‌رقمی را وارد کن');const check=await fetch('/api?room='+code);if(!check.ok)throw Error('میزی با این کد پیدا نشد');location.href='/?room='+code;return;}
     if(a==='bankrupt'&&!confirm('ورشکستگی را اعلام می‌کنی؟ از رقابت این میز خارج می‌شوی.'))return;
-    const d=await api({action:a,buyer:Number(e.target.closest("article")?.querySelector(".buyer")?.value),price:Number(e.target.closest("article")?.querySelector(".ask")?.value),tile:Number(e.target.dataset.tile),avatar:document.querySelector('[name=avatar]:checked')?.value,name:document.querySelector('#name')?.value,city:document.querySelector('#city')?.value});
+    const d=await api({action:a,item:e.target.dataset.item,buyer:Number(e.target.closest("article")?.querySelector(".buyer")?.value),price:Number(e.target.closest("article")?.querySelector(".ask")?.value),tile:Number(e.target.dataset.tile),avatar:document.querySelector('[name=avatar]:checked')?.value,name:document.querySelector('#name')?.value,city:document.querySelector('#city')?.value});
     if(d.token)sessionStorage.setItem('malak-'+(d.code||room),d.token);
     if(d.code){location.href='/?room='+d.code;return;}await refresh();
   }catch(e){notice.textContent=e.message;}finally{busy=false;}

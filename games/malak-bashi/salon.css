@@ -1,0 +1,57 @@
+/* Each medal occupies one square of the locally served 3 × 2 atlas. */
+.medal{--col:0%;--row:0%;display:inline-block;width:2em;aspect-ratio:1;flex:none;vertical-align:middle;border-radius:50%;background:#08132b url(/medals.webp) var(--col) var(--row)/300% 200% no-repeat;clip-path:circle(44%);font-style:normal}
+.m1,.m4{--col:50%}.m2,.m5{--col:100%}.m3,.m4,.m5{--row:100%}.avatar .medal{width:48px}.token .medal{width:28px}
+.tv,.hand{--navy:#101c30;--linen:#f8eed5;--brass:#d9b677;background:radial-gradient(ellipse at 30% 0,#223751,#0e1728 78%);color:var(--linen);min-height:100dvh}.tv main,.hand main{max-width:1800px;padding:0 clamp(10px,2vw,34px) 8px}.tv header,.hand header{height:44px;margin:0 0 6px;padding:0;border-color:#efcf8b33}.tv .brand,.hand .brand{font-size:18px}.tv .brand b,.hand .brand b{font-size:22px;background:#d4ae69;color:#182538}.tv header span,.hand header span,.tv .eyebrow,.hand .eyebrow{color:#d7c6a9}.tv .eyebrow,.hand .eyebrow{font-size:12px}.rules{padding:7px 0;color:#e4d7bc}.rules p{max-width:75ch}.salon{display:grid;grid-template-columns:clamp(170px,19vw,300px) minmax(0,1fr);gap:clamp(8px,1vw,20px);align-items:start}.roster{display:grid;gap:6px}.roster h2{color:#ead3a5;font-size:clamp(17px,1.35vw,25px);margin:0}.seat{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 7px;border:1px solid #536075;border-radius:13px;padding:5px 9px;background:linear-gradient(115deg,#27374a,#192839)}.seat .medal{width:clamp(38px,3.8vw,66px)}.seat.current{border-color:#e4be73;background:linear-gradient(115deg,#3b4744,#21363c);box-shadow:inset -3px 0 #e4be73}.seat strong,.identity strong{display:block;overflow-wrap:anywhere;line-height:1.35}.seat small,.identity small,.balance small{color:#d8c399;font-size:12px}.seat-stats{display:flex;justify-content:space-between;align-items:center;grid-column:1/-1;border-top:1px solid #ffffff20;font-size:clamp(12px,1vw,17px);padding-top:2px}.seat-stats span:first-child{color:#f5d992}
+.table-wrap{min-width:0}.board{height:max(545px,calc(100dvh - 112px));min-width:680px;background:#1f3540;border:4px solid #a68b57;gap:2px;border-radius:12px}.square{background:linear-gradient(150deg,#fff6de,#e5dbc6);color:#263137;border-radius:3px}.corner{background:linear-gradient(130deg,#f4d8a1,#d4ad74)}.strip{height:5px}.sqname{font-size:clamp(11px,.94vw,19px)}.sqname em{font-size:1.18em;color:#97532f}.square small{color:#3a4651;line-height:1}.square small .medal{width:16px}.pieces{background:transparent;gap:0;max-width:100%;line-height:0}.pieces .medal{width:clamp(18px,2vw,30px);margin-right:-3px}
+.felt{position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 40%,#285f69,#103a46 68%,#0d2a35);outline:1px solid #d5b279;outline-offset:-10px;overflow:hidden;gap:3px}.felt:before,.felt:after{content:"";position:absolute;z-index:-1;pointer-events:none}.felt:before{inset:18px;border:3px double #c9aa704d;background:repeating-conic-gradient(from 45deg,#f6dfad08 0 25%,transparent 0 50%) 0 0/19px 19px;mask-image:linear-gradient(120deg,#000,transparent 58%,#000)}.felt:after{width:54%;aspect-ratio:1;left:-32%;bottom:-35%;border:28px double #edcc9140;outline:15px double #edcc9125;transform:rotate(45deg)}.engraving{font:36px Georgia;color:#e8c887}.felt h1{font-size:clamp(36px,4.7vw,85px);line-height:1.4}.turn-badge,.ticket,.turn-head,.action-tray{display:flex;align-items:center;gap:10px}.turn-badge{background:#102e39bb;border:1px solid #ceac665c;border-radius:36px;padding:2px 6px 2px 18px;text-align:right}.turn-badge .medal{width:50px}.turn-badge small{font-size:11px}.ticker{margin:0;color:#f6e8cd}.felt .dice b,.hand .dice b,.fx .dice b{background:#fff1ce;border:1px solid #dec398;box-shadow:1px 3px #ab8b54}.hand .dice{margin:0}
+.hand main{max-width:1100px}.handset{display:grid;grid-template-columns:minmax(125px,25%) 1fr;gap:12px;align-items:stretch}.identity,.console{border:1px solid #b7975a60;border-radius:16px;overflow:hidden}.identity{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px;background:radial-gradient(at top,#30606c,#162c39 80%)}.identity .medal{width:clamp(60px,10vw,112px)}.identity strong{font-size:22px}.balance{border-top:1px solid #d0b78255;margin-top:8px;padding-top:6px;width:100%;font-size:12px}.balance b{color:#f0d39a;font-size:24px}.console{background:#f8f2e5;color:#1a3039}.console nav{display:flex;padding:5px;background:#dcd4c3;gap:4px}.console nav button{flex:1;background:transparent;color:#384348;margin:0;padding:5px 2px;border:0;font-size:14px}.console nav button[aria-pressed=true]{background:#233e48;color:#fff4d8;box-shadow:0 2px 4px #0002}.console nav i{font-style:normal;margin-left:5px}.console-pane{padding:12px 18px;max-height:62dvh;overflow:auto;min-height:160px}.console h2,.console h3{margin:0;font-size:clamp(18px,3vw,30px)}.turn-head{justify-content:space-between}.move-note{font-size:14px;margin:8px 0}.action-tray{flex-wrap:wrap;gap:3px}.action-tray p,.action-tray h3{width:100%;margin:0}.action-tray button,.property button,.console-pane>button{margin:2px;background:#1b5660;color:white;min-height:40px;padding:6px 12px}.action-tray button:first-of-type{background:#d7ad65;color:#1d2a32}.property{background:#eee5d3}.ticket{border:1px dashed #af925f;background:#f1e0bb;border-radius:12px;padding:12px}.ticket i{font-size:34px}.rotate-note{display:none}.console button:active,.avatar span:active{transform:scale(.97)}
+@media(orientation:portrait){.hand .rotate-note{display:block;background:#33475a;color:#f3dfb3;padding:6px 12px;border-radius:8px;margin-bottom:8px;font-size:13px}.handset{grid-template-columns:1fr}.identity{flex-direction:row;gap:10px}.balance{margin:0;width:auto;border:0;margin-inline-start:auto}.console-pane{max-height:none}}
+@media(orientation:landscape) and (max-height:540px){.hand header{height:28px}.hand main{padding-inline:max(12px,env(safe-area-inset-left))}.hand .eyebrow{margin-bottom:3px}.hand .brand b{font-size:16px}.handset{gap:7px}.console-pane{max-height:calc(100dvh - 126px);min-height:0}.identity{padding:5px}.identity .medal{width:min(17vh,84px)}.console nav button{min-height:38px}}
+.fx{pointer-events:none;position:fixed;z-index:20;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#101f32f5;color:#ffe9ba;border:2px solid #d8b576;border-radius:20px;box-shadow:0 12px 44px #0007;padding:12px 20px;max-width:85vw;text-align:center}.fx.roll .dice b{animation:tumble .55s ease-out}.fx .medal{width:clamp(100px,16vw,240px)}.fx.money{font-size:clamp(16px,2vw,32px);font-weight:800}.fx.gain{color:#a7f1bc}.fx.loss{color:#ffc1a8}.fx.jailed{background:repeating-linear-gradient(90deg,transparent 0 27px,#93a2af24 28px 33px),#192837}.fx strong{display:block}.fx small{color:#ebdab9}@keyframes tumble{0%{transform:translateY(-28px) rotate(-150deg)}65%{transform:translateY(4px) rotate(18deg)}100%{transform:none}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.dice .die-face{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:3px;padding:7px;box-sizing:border-box;width:43px;height:43px;align-items:center;justify-items:center}.die-face i{display:block;width:100%;height:100%;background:#213442;border-radius:50%}.die-face span{grid-area:1/1/4/4;color:#a27c43;font:22px Georgia}
+.felt.tehran,.felt.shiraz{background-position:center;background-size:cover;background-repeat:no-repeat}.felt.tehran{background-image:linear-gradient(0deg,#0d292e55,#0c283333),url(/tehran.webp)}.felt.shiraz{background-image:linear-gradient(0deg,#0d292e55,#0c283333),url(/shiraz.webp)}.felt:after{display:none}.felt:before{background:none;mask-image:none}.felt .ticker{background:#102b32cf;border-radius:20px;padding:2px 15px}
+/* The first two atlas rows contain player medals; the last contains event art. */
+.medal {background-size:300% 300%}
+.m3,.m4,.m5 {--row:50%}
+.square.kind-land,.console .property {
+  background-color:var(--band);
+  background-image:linear-gradient(125deg,#fff8df88,#fff7df55 60%,#ffffff18),repeating-linear-gradient(45deg,transparent 0 6px,#fff2 6px 7px);
+  color:#18262d;
+  box-shadow:inset 0 0 0 1px #fff5;
+}
+.square.kind-land::after {content:"";position:absolute;inset:4px;border:1px solid #26313740;pointer-events:none;border-radius:2px}
+.square.kind-land .strip {height:4px}
+.console .property {border:1px solid #28343255;border-inline-start:8px solid var(--band);border-radius:8px;padding:12px 16px}
+.console .property small {color:#273a42}
+.card-art {display:inline-block;flex:none;aspect-ratio:1;background-image:url(/medals.webp);background-size:300% 300%;border-radius:4px}
+.card-art.chance {background-position:0 100%}
+.card-art.tax {background-position:50% 100%}
+.square.kind-chance,.square.kind-tax {padding:2px;gap:1px;color:#ffefcf;overflow:hidden}
+.square.kind-chance {background:#123d3a}
+.square.kind-tax {background:#632d36}
+.square:has(.card-art) .strip {display:none}
+.square .card-art {width:clamp(20px,min(2.6vw,4.4vh),48px);box-shadow:0 1px 3px #0005}
+.revealed-card {display:flex;align-items:center;gap:12px;background:#fcf1d8;color:#27383b;border:2px solid #b89758;border-radius:8px;padding:4px 5px 4px 14px;max-width:90%}
+.revealed-card .card-art {width:clamp(42px,5vw,76px)}
+.console .revealed-card {margin:8px 0}
+.console .ticker {color:#43565a;margin:8px 0}
+.seat.current {
+  background:linear-gradient(115deg,#c59b50,#fff1bc 58%,#eac47f);
+  border-color:#fff1b7;color:#332819;
+  box-shadow:0 0 15px #f4cd7859,inset 0 0 0 1px #fff5cf;
+}
+.seat.current small,.seat.current .seat-stats span:first-child {color:#493415}
+.seat.current .seat-stats {border-top-color:#6f552b55}
+.turn-lamp {grid-column:1/-1;justify-self:start;background:#50401f;color:#fff4cb;border-radius:8px;font-size:12px;padding:0 8px;margin:2px 0}
+.square:has(>.card-art){isolation:isolate;overflow:hidden;padding:0;justify-content:flex-end;color:#fff4d8}
+.square>.card-art{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;z-index:-1;border-radius:2px;box-shadow:none}
+.square:has(>.card-art) .sqname{width:100%;padding:2px 1px;line-height:1.12;background:#10202ce3;text-shadow:0 1px 2px #000}
+.square:has(>.card-art) small:not(:empty){width:100%;background:#10202ce3;color:#ffe4a8}
+.card-art:is(.dues,.quest,.jail,.station,.power,.water){background-image:url(/spaces.webp);background-size:300% 200%}
+.card-art.quest{background-position:0 0}.card-art.dues{background-position:50% 0}.card-art.jail{background-position:100% 0}.card-art.station{background-position:0 100%}.card-art.power{background-position:50% 100%}.card-art.water{background-position:100% 100%}
+.tile-details{background:#213747;color:#fff2d6;border:1px solid #aa9564;border-radius:12px;padding:8px 12px}.tile-details small{color:#e6c78b}.tile-details h3,.tile-details dl{margin:0}.tile-details dl div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #fff2;padding:1px 0;font-size:clamp(11px,.9vw,16px)}.tile-details dd{margin:0;color:#ffdd92}
+.walking-piece{position:fixed;top:0;left:0;z-index:18;pointer-events:none;line-height:0;filter:drop-shadow(0 0 4px #ffd978)}.walking-piece .medal{width:44px}
+.fx.mission{max-width:min(420px,80vw);gap:4px}.fx.mission .card-art{width:clamp(60px,10vh,110px)}
+.fx.roll .dice b{animation-duration:1.25s}
+.tv .roster{max-height:max(545px,calc(100dvh - 112px));overflow:auto;scrollbar-width:thin}
+.tile-details{position:sticky;bottom:0;z-index:1}

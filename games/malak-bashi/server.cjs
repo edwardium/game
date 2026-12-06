@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const { randomUUID, randomInt } = require('node:crypto');
 const rooms = new Map();
-const {cities,board,play}=require('./rules.cjs');
+const {cities,board,play,rentFactors}=require('./rules.cjs');
 const port = Number(process.env.PORT || 4178);
 const interfaces = Object.entries(os.networkInterfaces()).sort(([a],[b]) =>
   Number(/wi-fi|wlan|wireless/i.test(b)) - Number(/wi-fi|wlan|wireless/i.test(a)));
@@ -27,12 +27,26 @@ function action(r, p, a, data, token) {
     r.phase = 'roll'; return;
   }
   check(r.phase !== "lobby","بازی شروع نشده");
-  play(r,p,a,data);
-
+  const balances=r.players.map(player=>player.money);
+  const wasInJail=p?.jail!=null;
+  const from=p?.pos;
+  const movement=play(r,p,a,data);
+  const amounts=r.players.map((player,id)=>({id,amount:player.money-balances[id]})).filter(change=>change.amount);
+  const jailed=a==='roll'&&p.jail===0&&(!wasInJail||r.log.includes('انتقال به'));
+  if(a==='roll'||amounts.length||jailed){
+    r.events.push({id:++r.eventId,actor:p.id,dice:a==='roll'?[...r.dice]:[],amounts,jailed,from,to:p.pos,landed:movement?.landed,log:r.log});
+    if(r.events.length>32)r.events.shift();
+  }
 }
 const server = http.createServer(async(req,res) => {
   const u = new URL(req.url,'http://localhost');
   const assets = {
+    '/spaces.webp':['image/webp','/spaces.webp'],
+    '/tehran.webp':['image/webp','/tehran.webp'],
+    '/shiraz.webp':['image/webp','/shiraz.webp'],
+    '/medals.webp':['image/webp','/medals.webp'],
+    '/salon.css':['text/css; charset=utf-8','/salon.css'],
+    '/effects.js':['text/javascript; charset=utf-8','/effects.js'],
     '/table.js':['text/javascript; charset=utf-8','/table.js'],
     '/game.css':['text/css; charset=utf-8','/game.css'],
     '/qr.js':['text/javascript','/../spy/wwwroot/vendor/qrcode.js'],
@@ -58,7 +72,7 @@ const server = http.createServer(async(req,res) => {
       check(Object.hasOwn(cities,d.city),'شهر نامعتبر');
       let code; do {code = String(randomInt(10000,100000));} while (rooms.has(code));
       const host = randomUUID();
-      rooms.set(code,{host,code,city:d.city,tiles:board(d.city),phase:'lobby',turn:0,round:1,players:[],log:'اتاق آماده است',dice:[],doubles:0});
+      rooms.set(code,{host,code,city:d.city,tiles:board(d.city),phase:'lobby',turn:0,round:1,players:[],log:'اتاق آماده است',dice:[],doubles:0,events:[],eventId:0});
       return res.end(JSON.stringify({code,token:host}));
     }
     let r = rooms.get(u.searchParams.get('room')); check(r,'اتاق پیدا نشد');
@@ -67,8 +81,8 @@ const server = http.createServer(async(req,res) => {
     const {host,players,...state} = r;
     let address = req.headers.host;
     if (/^(localhost|127\.0\.0\.1)(:|$)/.test(address)) address = ip+':'+port;
-    res.end(JSON.stringify({...state,address,host:token === host,me:p?.id,cards:p?.cards,
-      players:players.map(({key,cards,...x}) => x)}));
+    res.end(JSON.stringify({...state,address,host:token === host,me:p?.id,cards:p?.cards,pledged:p?.pledged||0,rentFactors,
+      players:players.map(({key,cards,pledged,...x}) => x)}));
   } catch(e) { res.statusCode = 400; res.end(JSON.stringify({error:e.message})); }
 });
 server.listen(port,'0.0.0.0',() => console.log('Malak Bashi http://'+ip+':'+port));

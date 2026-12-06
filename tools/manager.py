@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+from password_session import saved_password
 from manager_ops import events, work
 from release_lib import ROOT, SLUG, registry
 
@@ -37,7 +38,7 @@ def button(parent,text,callback,primary=False):
 
 class Manager:
     pages=["پیشخوان","سرور و اتصال","بازی‌ها","انتشار و بازیابی","سلامت و عیب‌یابی","تاریخچهٔ عملیات","راهنمای انتشار"]
-    names={"check":"آزمون اتصال","publish":"انتشار کل پروژه","update":"به‌روزرسانی بازی","enable":"فعال کردن بازی",
+    names={"connect":"اتصال به سرور","check":"آزمون اتصال","publish":"انتشار کل پروژه","update":"به‌روزرسانی بازی","enable":"فعال کردن بازی",
            "disable":"غیرفعال کردن بازی","preview":"پیش‌نمایش بسته","https":"بررسی دامنه و HTTPS",
            "logs":"دریافت لاگ سرویس‌ها","rollback":"بازگشت به انتشار قبلی","status":"وضعیت بازی‌ها"}
 
@@ -47,6 +48,8 @@ class Manager:
         root.geometry("1140x795")
         root.minsize(910,700)
         profile=read(PROFILE,{})
+        self.auth_mode=profile.get("mode","key" if profile.get("user") else "password")
+        self.saved_host=profile.get("host","")
         self.host=tk.StringVar(value=profile.get("host","45.139.11.235"))
         self.login=tk.StringVar(value=profile.get("user",""))
         self.identity=tk.StringVar(value=profile.get("key",""))
@@ -136,16 +139,11 @@ class Manager:
             label(box,f'{last["time"]}   ·   {last["action"]}   ·   {last["result"]}' if last else "هنوز عملیاتی ثبت نشده است.",10,MUTED).pack(anchor="e")
         elif page==1:
             box=self.card("اتصال SSH")
-            for caption,var in [("آدرس سرور",self.host),("نام کاربر",self.login),("فایل کلید خصوصی (اختیاری)",self.identity)]:
-                row=tk.Frame(box,bg=CARD)
-                row.pack(fill="x",pady=4)
-                label(row,caption).pack(side="right",padx=8)
-                entry=ttk.Entry(row,textvariable=var,width=44)
-                entry.pack(side="left",padx=4)
-                if self.busy:entry.configure(state="disabled")
-                if var is self.identity:
-                    button(row,"انتخاب فایل",self.browse_key).pack(side="left")
-            self.actions(box,[("ذخیرهٔ اتصال",self.save_profile),("آزمون اتصال",lambda:self.start("check"))])
+            label(box,"آدرس IP یا نام میزبان").pack(anchor="e")
+            entry=ttk.Entry(box,textvariable=self.host,width=40)
+            entry.pack(anchor="e",pady=6)
+            if self.busy:entry.configure(state="disabled")
+            self.actions(box,[("اتصال",lambda:self.start("connect")),("تغییر اطلاعات ورود",lambda:self.start("connect",edit=True)),("ورود با کلید SSH",self.key_dialog)])
         elif page==2:
             box=self.card("فهرست بازی‌ها")
             self.listing=ttk.Treeview(box,columns=("status","remote","local","name"),show="headings",height=5,selectmode="browse")
@@ -185,7 +183,7 @@ class Manager:
             self.actions(box,[("نمایش گزارش انتخابی",self.old_log),("پوشهٔ گزارش‌ها",lambda:os.startfile(STORE))])
         else:
             box=self.card("از اتصال تا اولین انتشار")
-            for line in ["۱. هنگام اولین آزمون اتصال، اثرانگشت SSH را با پنل سرور تطبیق دهید.","۲. در «سرور و اتصال» کاربر و کلید را ذخیره و اتصال را آزمایش کنید.","۳. تغییرات و نسخه‌ها را commit و به GitHub پوش کنید.","۴. در «انتشار و بازیابی» پیش‌نمایش بسته را بررسی و نسخه را منتشر کنید.","۵. در «بازی‌ها» وضعیت نصب را بخوانید؛ گزارش هر اجرا در تاریخچه می‌ماند."]:
+            for line in ["۱. هنگام اولین آزمون اتصال، اثرانگشت SSH را با پنل سرور تطبیق دهید.","۲. IP را وارد کنید و «اتصال» را بزنید؛ اولین بار نام کاربری و رمز لازم است.","۳. تغییرات و نسخه‌ها را commit و به GitHub پوش کنید.","۴. در «انتشار و بازیابی» پیش‌نمایش بسته را بررسی و نسخه را منتشر کنید.","۵. در «بازی‌ها» وضعیت نصب را بخوانید؛ گزارش هر اجرا در تاریخچه می‌ماند."]:
                 label(box,line,10,MUTED).pack(anchor="e",pady=4)
             self.actions(box,[("راهنمای کامل پروژه",lambda:os.startfile(ROOT/"README.md"))])
 
@@ -197,9 +195,43 @@ class Manager:
         path=filedialog.askopenfilename()
         if path:self.identity.set(path)
 
-    def save_profile(self):
-        PROFILE.write_text(json.dumps(dict(host=self.host.get(),user=self.login.get(),key=self.identity.get())),encoding="utf-8")
-        self.status.set("اتصال ذخیره شد")
+    def credentials(self, key=False):
+        dialog=tk.Toplevel(self.root,bg=CARD)
+        dialog.title("ورود به سرور")
+        dialog.transient(self.root)
+        dialog.grab_set()
+        label(dialog,self.host.get(),14,bold=True).grid(row=0,column=0,columnspan=2,padx=16,pady=10)
+        user=tk.StringVar(dialog,value=self.login.get() if self.host.get().strip()==self.saved_host else "")
+        secret=tk.StringVar(dialog,value=self.identity.get() if key else "")
+        result=[]
+        for row,(caption,var) in enumerate([("نام کاربری",user),("فایل کلید خصوصی (اختیاری)" if key else "رمز عبور",secret)],1):
+            label(dialog,caption).grid(row=row,column=1,padx=10,pady=6)
+            field=ttk.Entry(dialog,textvariable=var,width=34,show="*" if row==2 and not key else "")
+            field.grid(row=row,column=0,padx=12,pady=6)
+            if row==1:field.focus_set()
+        def accept(event=None):
+            if not user.get().strip() or (not key and not secret.get()):
+                messagebox.showinfo("اطلاعات ورود","اطلاعات ورود را کامل کنید.",parent=dialog)
+                return
+            result.extend((user.get().strip(),secret.get()))
+            dialog.destroy()
+        if key:
+            button(dialog,"انتخاب فایل",lambda:secret.set(filedialog.askopenfilename(parent=dialog))).grid(row=3,column=1)
+        button(dialog,"اتصال",accept,True).grid(row=3,column=0,pady=12)
+        dialog.bind("<Return>",accept)
+        dialog.bind("<Escape>",lambda event:dialog.destroy())
+        self.root.wait_window(dialog)
+        return result
+
+    def key_dialog(self):
+        self.start("check",key_mode=True,edit=True)
+
+    def save_profile(self,host,user,mode,identity=""):
+        self.login.set(user)
+        self.identity.set(identity)
+        self.auth_mode=mode
+        self.saved_host=host
+        PROFILE.write_text(json.dumps(dict(host=host,user=user,key=identity,mode=mode)),encoding="utf-8")
 
     def append(self,text,clear=False):
         self.log.configure(state="normal")
@@ -222,17 +254,35 @@ class Manager:
             path=STORE/self.history[int(ids[0])]["file"]
             if path.exists():self.append(path.read_text(encoding="utf-8"),True)
 
-    def start(self,action):
+    def start(self,action,edit=False,key_mode=False):
         if self.busy:return
         key=""
         if action in ("enable","disable","update"):
             selected=self.listing.selection()
             if not selected:return
             key=self.selected=selected[0]
-        if action not in ("preview","https") and not self.login.get().strip():
-            self.show(1)
-            messagebox.showinfo("اتصال SSH","نام کاربر SSH را وارد کنید.")
-            return
+        address=self.host.get().strip()
+        login=self.login.get().strip()
+        identity=self.identity.get().strip()
+        password=None
+        if action not in ("preview","https"):
+            if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.-]*",address):
+                self.show(1)
+                messagebox.showinfo("اتصال","آدرس سرور را وارد کنید.")
+                return
+            password_mode=not key_mode and (action=="connect" or self.auth_mode=="password" or address!=self.saved_host)
+            if password_mode and address==self.saved_host and not edit:
+                try:
+                    password=saved_password(address,login)
+                except Exception as exc:
+                    messagebox.showerror("ذخیرهٔ اطلاعات ورود",str(exc))
+                    return
+            if (password_mode and password is None) or key_mode or not login:
+                result=self.credentials(key=not password_mode)
+                if not result:return
+                login,credential=result
+                if password_mode:password=credential
+                else:identity=credential
         title=self.names[action]+(" · "+key if key else "")
         if action in ("publish","enable","disable","update","rollback") and not messagebox.askyesno(title,f"{title}\n{self.host.get()}\nاین عملیات می‌تواند اتاق‌های فعال بازی مربوط را ببندد. ادامه می‌دهید؟"):
             return
@@ -245,12 +295,21 @@ class Manager:
         self.progress.start(12)
         self.append(title+"\n",True)
         self.show(self.page)
-        threading.Thread(target=work,args=(action,key,self.host.get().strip(),self.login.get().strip(),self.identity.get().strip()),daemon=True).start()
+        threading.Thread(target=work,args=(action,key,address,login,identity,password,STORE),daemon=True).start()
 
     def poll(self):
         while not events.empty():
             kind,msg=events.get()
-            if kind=="trust":
+            if kind=="authenticated":
+                self.save_profile(*msg)
+                self.append("اتصال برقرار شد و اطلاعات ورود ذخیره شد.\n")
+            elif kind=="fingerprint":
+                host,fingerprint,answer,ready=msg
+                try:
+                    answer.append(messagebox.askyesno("اولین اتصال",f"{host}\n{fingerprint}\nآیا این اثرانگشت با پنل سرور مطابقت دارد؟"))
+                finally:
+                    ready.set()
+            elif kind=="trust":
                 destination,choice,reply=msg
                 try:
                     choice.append(messagebox.askokcancel("اولین اتصال به سرور",f"{destination}\nدر پنجرهٔ SSH که باز می‌شود، اثرانگشت SHA256 را با مقدار پنل یا کنسول سرور مقایسه کنید. فقط اگر یکسان بود yes بنویسید."))

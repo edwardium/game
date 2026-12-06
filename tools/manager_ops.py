@@ -68,7 +68,8 @@ def run(argv):
     return "".join(chunks)
 
 
-def work(action, game, address, login, identity):
+def work(action, game, address, login, identity, password=None, directory=None):
+    session = None
     try:
         if action == "preview":
             run(["git","status","--short","--branch"])
@@ -94,19 +95,35 @@ def work(action, game, address, login, identity):
             return
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.-]*",address) or not re.fullmatch(r"[a-z_][a-z0-9_-]*",login):
             raise ValueError("آدرس سرور و نام کاربر SSH را وارد کنید.")
-        options = ["-o","ConnectTimeout=12","-o","BatchMode=yes","-o","StrictHostKeyChecking=yes"]
-        options += identity_options(identity)
         destination = f"{login}@{address}"
-        ssh = ["ssh",*options,destination]
-        check_server(ssh, action, destination)
+        if password is not None:
+            from password_session import PasswordSession, remember
+            session = PasswordSession(address, login, password, directory, events)
+            remember(address, login, password)
+            events.put(("authenticated", (address, login, "password")))
+            if action=="connect":
+                return
+            remote_run = session.run
+            upload = session.upload
+            remote_run("set -e; python3 --version; docker compose version; docker info --format '{{.ServerVersion}}'; df -h .")
+        else:
+            options = ["-o","ConnectTimeout=12","-o","BatchMode=yes","-o","StrictHostKeyChecking=yes"]
+            options += identity_options(identity)
+            ssh = ["ssh",*options,destination]
+            check_server(ssh, action, destination)
+            events.put(("authenticated",(address,login,"key",identity)))
+            def remote_run(command):
+                return run([*ssh,command])
+            def upload(path, remote_path):
+                run(["scp",*options,path,destination+":"+remote_path])
         if action=="logs":
-            run([*ssh,"docker ps -a --filter label=com.docker.compose.project=appw --format '{{.Names}}' | while read -r n; do echo \"[$n]\"; docker logs --tail 40 \"$n\" 2>&1 || exit 1; done"])
+            remote_run("docker ps -a --filter label=com.docker.compose.project=appw --format '{{.Names}}' | while read -r n; do echo \"[$n]\"; docker logs --tail 40 \"$n\" 2>&1 || exit 1; done")
             return
         if action in ("check","status"):
-            status = run([*ssh,'if test -f ~/.appw-games/state.json; then cat ~/.appw-games/state.json; else echo "{}"; fi'])
+            status = remote_run('if test -f ~/.appw-games/state.json; then cat ~/.appw-games/state.json; else echo "{}"; fi')
             events.put(("state",json.loads(status)))
             if status.strip() != "{}":
-                run([*ssh,"docker ps -a --filter label=com.docker.compose.project=appw --format '{{.Names}} {{.Status}}'"])
+                remote_run("docker ps -a --filter label=com.docker.compose.project=appw --format '{{.Names}} {{.Status}}'")
         else:
             if action != "rollback" and run(["git","status","--porcelain"]).strip():
                 raise RuntimeError("ابتدا تغییرات پروژه و نسخه‌ها را commit کنید. بستهٔ انتشار از HEAD ساخته می‌شود.")
@@ -115,16 +132,18 @@ def work(action, game, address, login, identity):
             with tempfile.TemporaryDirectory() as tmp:
                 archive = str(Path(tmp)/"source.tar.gz")
                 run(["git","archive","--format=tar.gz","-o",archive,commit])
-                run([*ssh,"mkdir -p -m 700 "+remote])
-                run(["scp",*options,archive,destination+":"+remote+"/source.tar.gz"])
+                remote_run("mkdir -p -m 700 "+remote)
+                upload(archive, remote+"/source.tar.gz")
                 command = f"cd {remote} && tar xzf source.tar.gz && rm source.tar.gz && python3 -B tools/server_release.py {action}"
-                run([*ssh,command+(" "+game if game else "")])
-            status = run([*ssh,"cat ~/.appw-games/state.json"])
+                remote_run(command+(" "+game if game else ""))
+            status = remote_run("cat ~/.appw-games/state.json")
             events.put(("state",json.loads(status)))
         events.put(("log","عملیات انجام شد.\n"))
     except Exception as exc:
         events.put(("error",str(exc)))
     finally:
+        if session is not None:
+            session.close()
         events.put(("done",""))
 
 

@@ -16,6 +16,15 @@ def compose(config, *args, check=True):
     return subprocess.run(["docker", "compose", "-p", "appw", "-f", str(config), *args], check=check)
 
 
+def save_state(state, old):
+    state = dict(state)
+    if old:
+        state["previous"] = {k: v for k,v in old.items() if k != "previous"}
+    temp = STATE.with_suffix(".tmp")
+    temp.write_text(json.dumps(state))
+    os.replace(temp, STATE)
+
+
 def apply(action, key):
     catalog = registry()
     games = {g["id"]: g for g in catalog["games"]}
@@ -29,6 +38,21 @@ def apply(action, key):
         return
     if not old and action != "publish":
         raise ValueError("Publish the platform first")
+    if action == "rollback":
+        saved = old.get("previous")
+        if not saved:
+            raise ValueError("No previous deployment is available")
+        try:
+            compose(saved["config"], "up", "-d", "--no-build", "--wait", "web", *saved["enabled"])
+            for extra in set(old["enabled"]) - set(saved["enabled"]):
+                compose(old["config"], "stop", extra)
+            save_state(saved, old)
+        except Exception:
+            compose(old["config"], "up", "-d", "--no-build", "web", *old["enabled"], check=False)
+            for extra in set(saved["enabled"]) - set(old["enabled"]):
+                compose(saved["config"], "stop", extra, check=False)
+            raise
+        return
     active = set(old.get("enabled", games))
     active.intersection_update(games)
     if action == "enable":
@@ -75,9 +99,7 @@ def apply(action, key):
         if action == "disable":
             compose(config, "stop", key)
         state = {"platform": catalog["version"], "games": versions, "enabled": sorted(active), "config": str(config)}
-        temp = STATE.with_suffix(".tmp")
-        temp.write_text(json.dumps(state))
-        os.replace(temp, STATE)
+        save_state(state, old)
     except Exception:
         if old:
             compose(old["config"], "up", "-d", "--no-build", "web", *old["enabled"], check=False)
@@ -89,7 +111,7 @@ def apply(action, key):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["publish","update","enable","disable","status"])
+    parser.add_argument("action", choices=["publish","update","enable","disable","status","rollback"])
     parser.add_argument("key", nargs="?")
     args = parser.parse_args()
     BASE.mkdir(mode=0o700, exist_ok=True)

@@ -136,7 +136,7 @@ class Manager:
             label(box,f'{last["time"]}   ·   {last["action"]}   ·   {last["result"]}' if last else "هنوز عملیاتی ثبت نشده است.",10,MUTED).pack(anchor="e")
         elif page==1:
             box=self.card("اتصال SSH")
-            for caption,var in [("آدرس سرور",self.host),("نام کاربر",self.login),("مسیر کلید خصوصی",self.identity)]:
+            for caption,var in [("آدرس سرور",self.host),("نام کاربر",self.login),("فایل کلید خصوصی (اختیاری)",self.identity)]:
                 row=tk.Frame(box,bg=CARD)
                 row.pack(fill="x",pady=4)
                 label(row,caption).pack(side="right",padx=8)
@@ -185,7 +185,7 @@ class Manager:
             self.actions(box,[("نمایش گزارش انتخابی",self.old_log),("پوشهٔ گزارش‌ها",lambda:os.startfile(STORE))])
         else:
             box=self.card("از اتصال تا اولین انتشار")
-            for line in ["۱. کلید SSH و اثر انگشت میزبان را با اولین اتصال در ترمینال تنظیم کنید.","۲. در «سرور و اتصال» کاربر و کلید را ذخیره و اتصال را آزمایش کنید.","۳. تغییرات و نسخه‌ها را commit و به GitHub پوش کنید.","۴. در «انتشار و بازیابی» پیش‌نمایش بسته را بررسی و نسخه را منتشر کنید.","۵. در «بازی‌ها» وضعیت نصب را بخوانید؛ گزارش هر اجرا در تاریخچه می‌ماند."]:
+            for line in ["۱. هنگام اولین آزمون اتصال، اثرانگشت SSH را با پنل سرور تطبیق دهید.","۲. در «سرور و اتصال» کاربر و کلید را ذخیره و اتصال را آزمایش کنید.","۳. تغییرات و نسخه‌ها را commit و به GitHub پوش کنید.","۴. در «انتشار و بازیابی» پیش‌نمایش بسته را بررسی و نسخه را منتشر کنید.","۵. در «بازی‌ها» وضعیت نصب را بخوانید؛ گزارش هر اجرا در تاریخچه می‌ماند."]:
                 label(box,line,10,MUTED).pack(anchor="e",pady=4)
             self.actions(box,[("راهنمای کامل پروژه",lambda:os.startfile(ROOT/"README.md"))])
 
@@ -250,7 +250,13 @@ class Manager:
     def poll(self):
         while not events.empty():
             kind,msg=events.get()
-            if kind=="state":self.state=msg
+            if kind=="trust":
+                destination,choice,reply=msg
+                try:
+                    choice.append(messagebox.askokcancel("اولین اتصال به سرور",f"{destination}\nدر پنجرهٔ SSH که باز می‌شود، اثرانگشت SHA256 را با مقدار پنل یا کنسول سرور مقایسه کنید. فقط اگر یکسان بود yes بنویسید."))
+                finally:
+                    reply.set()
+            elif kind=="state":self.state=msg
             elif kind=="done":
                 self.busy=False
                 self.progress.stop()

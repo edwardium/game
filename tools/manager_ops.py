@@ -4,12 +4,58 @@ import re
 import socket
 import subprocess
 import tempfile
+import threading
 import urllib.request
 import uuid
 from pathlib import Path
 from release_lib import ROOT, registry
 
 events = queue.Queue()
+
+class CommandError(RuntimeError):
+    def __init__(self, argv, code, output):
+        self.output = output
+        super().__init__(f"{argv[0]} exited with code {code}")
+
+
+def identity_options(value):
+    if not value:
+        return []
+    path = Path(value.strip('"')).expanduser()
+    if not path.is_file() or path.suffix.lower() == ".pub":
+        raise ValueError("در قسمت «فایل کلید خصوصی» یک فایل کلید موجود انتخاب کنید یا آن را برای استفاده از کلید پیش‌فرض خالی بگذارید. نام کاربر SSH را در کادر نام کاربر وارد کنید.")
+    return ["-i", str(path.resolve())]
+
+
+def check_server(ssh, action, destination):
+    probe = "set -e; python3 --version; docker compose version; docker info --format '{{.ServerVersion}}'; df -h ."
+    try:
+        run([*ssh, probe])
+        return
+    except CommandError as exc:
+        unknown = "is known for" in exc.output and "strict checking" in exc.output
+        if not (unknown and action in ("check", "status")):
+            if "Permission denied" in exc.output:
+                raise RuntimeError("ورود SSH رد شد. نام کاربر و کلید مجاز آن حساب یا وضعیت ssh-agent را بررسی کنید.") from exc
+            raise
+    reply = threading.Event()
+    choice = []
+    events.put(("trust", (destination, choice, reply)))
+    reply.wait()
+    if not choice or not choice[0]:
+        raise RuntimeError("تأیید هویت سرور لغو شد.")
+    # Let OpenSSH verify and record the exact key shown to the operator.
+    # Disable authentication methods here: this window is only for host trust.
+    subprocess.run(["ssh","-o","ConnectTimeout=12","-o","StrictHostKeyChecking=ask",
+                    "-o","BatchMode=no","-o","PreferredAuthentications=none",
+                    destination,"exit"], creationflags=subprocess.CREATE_NEW_CONSOLE)
+    try:
+        run([*ssh, probe])
+    except CommandError as exc:
+        if "Permission denied" in exc.output:
+            raise RuntimeError("کلید میزبان بررسی شد؛ ورود به حساب رد شد. نام کاربر و کلید خصوصی مجاز را بررسی کنید.") from exc
+        raise
+
 
 def run(argv):
     proc = subprocess.Popen(argv,cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,encoding="utf-8",errors="replace",creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
@@ -18,7 +64,7 @@ def run(argv):
         events.put(("log",line))
         chunks.append(line)
     if proc.wait():
-        raise RuntimeError(f"{argv[0]} exited with code {proc.returncode}")
+        raise CommandError(argv, proc.returncode, "".join(chunks))
     return "".join(chunks)
 
 
@@ -49,11 +95,10 @@ def work(action, game, address, login, identity):
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.-]*",address) or not re.fullmatch(r"[a-z_][a-z0-9_-]*",login):
             raise ValueError("آدرس سرور و نام کاربر SSH را وارد کنید.")
         options = ["-o","ConnectTimeout=12","-o","BatchMode=yes","-o","StrictHostKeyChecking=yes"]
-        if identity:
-            options += ["-i",identity]
+        options += identity_options(identity)
         destination = f"{login}@{address}"
         ssh = ["ssh",*options,destination]
-        run([*ssh,"set -e; python3 --version; docker compose version; docker info --format '{{.ServerVersion}}'; df -h ."])
+        check_server(ssh, action, destination)
         if action=="logs":
             run([*ssh,"docker ps -a --filter label=com.docker.compose.project=appw --format '{{.Names}}' | while read -r n; do echo \"[$n]\"; docker logs --tail 40 \"$n\" 2>&1 || exit 1; done"])
             return

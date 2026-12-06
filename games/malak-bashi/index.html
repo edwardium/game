@@ -23,7 +23,7 @@ function render(s){
     const url=location.protocol+'//'+s.address+'/?room='+room;
     if(s.host){
       const qr=qrcode(0,'M');qr.addData(url);qr.make();
-      view.innerHTML=title+'<h1>میز '+escape(s.city)+'</h1><div class="lobby"><div class="invite"><img width="260" height="260" alt="بارکد پیوستن به میز" src="'+qr.createDataURL(8,32)+'"><div><h2>با گوشی اسکن کنید</h2><p>به وای‌فای نمایشگر وصل شوید و دوربین گوشی را روی بارکد بگیرید.</p><small>یا با کد میز وارد شوید</small><strong class="code">'+digits(room)+'</strong><a class="address" href="'+escape(url)+'">'+escape(url)+'</a></div></div><div class="panel"><h2>بازیکنان میز</h2><p>'+fa(names.length)+' از ۶ نفر</p>'+names.join(' ')+(names.length<2?'<p>برای شروع، حداقل دو نفر باید وارد شوند.</p>':'')+'<button data-action="start" '+(names.length<2?'disabled':'')+'>شروع بازی</button></div></div>';
+      view.innerHTML=title+'<h1>میز '+escape(s.city)+'</h1><div class="lobby"><div class="invite"><img width="260" height="260" alt="بارکد پیوستن به میز" src="'+qr.createDataURL(8,32)+'"><div><h2>با گوشی اسکن کنید</h2><p>دوربین گوشی را روی بارکد بگیرید.</p><small>یا در صفحهٔ انتخاب بازی، کد میز را وارد کنید</small><strong class="code">'+digits(room)+'</strong><a class="address" href="'+escape(url)+'">'+escape(url)+'</a></div></div><div class="panel"><h2>بازیکنان میز</h2><p>'+fa(names.length)+' از ۶ نفر</p>'+names.join(' ')+(names.length<2?'<p>برای شروع، حداقل دو نفر باید وارد شوند.</p>':'')+'<button data-action="start" '+(names.length<2?'disabled':'')+'>شروع بازی</button></div></div>';
     }else{
       view.innerHTML=title+'<div class="panel narrow"><h1>'+ (join?'پیوستن به میز':'وارد میز شدی')+'</h1>'+(join?'<label for="name">نام بازیکن</label><input id="name" maxlength="20" autocomplete="nickname">'+chooseAvatar(s)+btn('join','پیوستن به بازی'):'<p>منتظر شروع بازی از روی نمایشگر باش.</p>')+'<section>'+names.join(' ')+'</section></div>';
     }
@@ -49,7 +49,9 @@ async function refresh(){
 async function poll(){try{if(!busy)await refresh();}catch(e){notice.textContent=e.message;}setTimeout(poll,900);}
 const digits=value=>String(value).replace(/[0-9]/g,n=>'۰۱۲۳۴۵۶۷۸۹'[n]);
 function menu(){
-  const page=location.hash.slice(1);
+  const dedicated=location.hostname.startsWith('malak.');
+  const page=location.hash.slice(1)||(dedicated?'malak':'');
+  document.querySelector('.brand').href=dedicated?'/all':'/';
   const titles={malak:'ملاک باشی',create:'ساخت میز',enter:'ورود به میز'};
   document.querySelector('#crumb').textContent=titles[page]||'انتخاب بازی';
   notice.textContent='';
@@ -59,10 +61,23 @@ function menu(){
   }else if(page==='enter'){
     view.innerHTML=back+'<div class="panel narrow"><h1>ورود به میز</h1><label for="code">کد پنج‌رقمی روی نمایشگر</label><input id="code" class="pin" maxlength="5" inputmode="numeric" placeholder="ـ ـ ـ ـ ـ">'+btn('enter','ورود به میز')+'<p>برای ورود مستقیم، بارکد روی تلویزیون را با دوربین گوشی اسکن کنید.</p></div>';
   }else if(page==='malak'){
-    view.innerHTML='<a class="back" href="#">همهٔ بازی‌ها</a><section class="hero"><small>بازی خرید و فروش محله‌ها</small><h1>ملاک باشی</h1><p>تهران یا شیراز · ۲ تا ۶ نفر · ۴۰ خانه</p><div class="actions"><a class="button" href="#create">ساخت میز بازی</a><a class="button secondary" href="#enter">ورود به میز بازی</a></div>'+art(false)+'</section>';
+    view.innerHTML='<a class="back" href="'+(dedicated?'/all':'#')+'">همهٔ بازی‌ها</a><section class="hero"><small>بازی خرید و فروش محله‌ها</small><h1>ملاک باشی</h1><p>تهران یا شیراز · ۲ تا ۶ نفر · ۴۰ خانه</p><div class="actions"><a class="button" href="#create">ساخت میز بازی</a><a class="button secondary" href="#enter">ورود به میز بازی</a></div>'+art(false)+'</section>';
   }else{
-    const spy=new URL(location.href);spy.port='5188';spy.search='';spy.hash='';
-    view.innerHTML='<h1>انتخاب بازی</h1><div class="shelf"><a class="cover estate" href="#malak">'+art(false)+'<small>خرید و فروش محله‌ها</small><h2>ملاک باشی</h2><span>انتخاب بازی　←</span></a><a class="cover spy" href="'+escape(spy.href)+'">'+art(true)+'<small>استدلال و نقش مخفی</small><h2>جاسوس</h2><span>انتخاب بازی　←</span></a></div>';
+    const spy=new URL('/spy',location.origin);
+    if(location.port){spy.port='5188';spy.pathname='/';}
+    view.innerHTML='<h1>انتخاب بازی</h1><div class="shelf"><a class="cover estate" href="'+(location.port?'#malak':'/malak')+'" >'+art(false)+'<small>خرید و فروش محله‌ها</small><h2>ملاک باشی</h2><span>انتخاب بازی　←</span></a><a class="cover spy" href="'+escape(spy.href)+'">'+art(true)+'<small>استدلال و نقش مخفی</small><h2>جاسوس</h2><span>انتخاب بازی　←</span></a></div>';
+    view.insertAdjacentHTML('beforeend','<form id="room-entry" class="panel narrow"><label for="room-code">کد روی تلویزیون را وارد کنید</label><input id="room-code" class="pin" inputmode="numeric" maxlength="6" required><button type="submit">پیوستن به بازی</button></form>');
+    document.querySelector('#room-entry').onsubmit=event=>{
+      event.preventDefault();
+      const code=document.querySelector('#room-code').value.trim().replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
+      if(!/^\d{5,6}$/.test(code)){notice.textContent='کد پنج یا شش‌رقمی روی تلویزیون را وارد کنید.';return;}
+      const isSpy=code.length===6;
+      const target=new URL('/',location.origin);
+      if(location.port){if(isSpy)target.port='5188';}
+      else target.hostname=(isSpy?'spy.':'malak.')+location.hostname.replace(/^www\./,'');
+      target.searchParams.set(isSpy?'join':'room',code);
+      location.assign(target.href);
+    };
   }
 }
 function art(spy){

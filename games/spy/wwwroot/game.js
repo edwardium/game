@@ -37,7 +37,9 @@ const titles={lobby:'اتاق انتظار',count:'آماده باش!',reveal:'�
 const fa=n=>Number(n).toLocaleString('fa');
 let seat=JSON.parse(sessionStorage.getItem('spy-seat')||'null'),state,last='',busy=false,revision=0,stream,scanId=0;
 let origin=location.origin;
-fetch('/join-origin').then(r=>r.json()).then(v=>{origin=v.origin;last='';}).catch(()=>{});
+if (['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
+  fetch('/join-origin').then(r=>r.json()).then(v=>{origin=v.origin;last='';}).catch(()=>{});
+}
 function el(tag,text,parent=panel,cls=''){
   const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;parent.append(n);return n;
 }

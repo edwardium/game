@@ -1,0 +1,18 @@
+{$GAME_DOMAIN} {
+    redir /malak https://malak.{$GAME_DOMAIN}/ 302
+    redir /spy https://spy.{$GAME_DOMAIN}/ 302
+    reverse_proxy malak:4178
+}
+
+spy.{$GAME_DOMAIN} {
+    reverse_proxy spy:8080
+}
+
+malak.{$GAME_DOMAIN} {
+    redir /all https://{$GAME_DOMAIN}/ 302
+    reverse_proxy malak:4178
+}
+
+www.{$GAME_DOMAIN} {
+    redir https://{$GAME_DOMAIN}{uri} 308
+}

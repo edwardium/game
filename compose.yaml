@@ -1,0 +1,32 @@
+services:
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      GAME_DOMAIN: ${GAME_DOMAIN:-appw.ir}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      - spy
+      - malak
+  spy:
+    build:
+      context: .
+      dockerfile: deploy/Spy.Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+  malak:
+    image: node:22-alpine
+    user: node
+    restart: unless-stopped
+    working_dir: /app
+    command: ["node", "games/malak-bashi/server.cjs"]
+    volumes:
+      - ./games:/app/games:ro
+volumes:
+  certificates:

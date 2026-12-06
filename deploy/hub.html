@@ -1,0 +1,14 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>دورهمی | انتخاب بازی</title>
+<style>@font-face{font-family:V;src:url(/font.woff2)}*{box-sizing:border-box}body{font:1.2rem V,sans-serif;background:#f6f3eb;color:#203e34;max-width:62rem;margin:6vh auto;padding:1.5rem}nav{display:flex;flex-wrap:wrap;gap:1rem;margin:2rem 0}a,button{background:#214e40;color:white;padding:1rem 2rem;text-decoration:none;border:0;border-radius:.8rem;font:inherit;cursor:pointer}nav a{font-size:clamp(1.4rem,4vw,3rem)}a:focus-visible,button:focus-visible,input:focus-visible{outline:5px solid #d99025;outline-offset:3px}input{font:inherit;width:10rem;padding:.7rem}label{display:block;margin-bottom:.6rem}</style>
+<h1>انتخاب بازی</h1><nav><!--games--></nav>
+<form><label for="code">کد روی تلویزیون</label><input id="code" inputmode="numeric" required> <button>پیوستن به بازی</button></form><p role="alert"></p>
+<script>
+const routes=/*routes*/{};
+document.querySelector('form').onsubmit=e=>{
+ e.preventDefault();
+ const code=document.querySelector('input').value.trim().replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+ const route=routes[code.length];
+ if(!route||!/^\d+$/.test(code)){document.querySelector('[role=alert]').textContent='کد یکی از بازی‌های فعال را وارد کنید.';return;}
+ const url=new URL(route[0]);url.searchParams.set(route[1],code);location.assign(url.href);
+};
+</script></html>

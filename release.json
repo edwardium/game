@@ -1,0 +1,7 @@
+{
+  "version": "1.0.0",
+  "games": [
+    {"id":"spy","folder":"spy","name":"جاسوس","version":"1.0.0","port":8080,"digits":6,"query":"join"},
+    {"id":"malak","folder":"malak-bashi","name":"ملاک‌باشی","version":"1.0.0","port":4178,"digits":5,"query":"room"}
+  ]
+}

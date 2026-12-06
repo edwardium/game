@@ -5,7 +5,8 @@ import socket
 import subprocess
 import tempfile
 import threading
-import urllib.request
+import shlex
+from domain_check import inspect_domains
 import uuid
 from pathlib import Path
 from release_lib import ROOT, registry
@@ -27,14 +28,14 @@ def identity_options(value):
     return ["-i", str(path.resolve())]
 
 
-def check_server(ssh, action, destination):
-    probe = "set -e; python3 --version; docker compose version; docker info --format '{{.ServerVersion}}'; df -h ."
+def check_server(ssh, action, destination, probe=None):
+    probe = probe or "set -e; python3 --version; docker compose version; docker info --format '{{.ServerVersion}}'; df -h ."
     try:
         run([*ssh, probe])
         return
     except CommandError as exc:
         unknown = "is known for" in exc.output and "strict checking" in exc.output
-        if not (unknown and action in ("check", "status")):
+        if not (unknown and action in ("check", "status", "server_domains")):
             if "Permission denied" in exc.output:
                 raise RuntimeError("ورود SSH رد شد. نام کاربر و کلید مجاز آن حساب یا وضعیت ssh-agent را بررسی کنید.") from exc
             raise
@@ -80,19 +81,15 @@ def work(action, game, address, login, identity, password=None, directory=None):
                 raise RuntimeError("فهرست نسخه‌ها در بستهٔ انتشار نیست.")
             events.put(("log","بسته از آخرین commit ساخته می‌شود.\n"))
             return
-        if action == "https":
-            errors=[]
-            for name in ["appw.ir","www.appw.ir"]+[g["id"]+".appw.ir" for g in registry()["games"]]:
-                try:
-                    ips=socket.getaddrinfo(name,443,type=socket.SOCK_STREAM)
-                    events.put(("log",f"{name}  {ips[0][4][0]}\n"))
-                    with urllib.request.urlopen("https://"+name+"/",timeout=8) as response:
-                        events.put(("log",f"HTTPS {response.status}\n"))
-                except OSError as exc:
-                    errors.append(f"{name}: {exc}")
-            if errors:
-                raise RuntimeError("\n".join(errors))
+        if action == "tcp":
+            with socket.create_connection((address, 22), timeout=8) as connection:
+                events.put(("log", f"{connection.getpeername()[0]}:22 | TCP OK\n"))
             return
+        if action in ("https", "server_domains"):
+            domains = ["appw.ir", "www.appw.ir"] + [g["id"]+".appw.ir" for g in registry()["games"]]
+            if action == "https":
+                inspect_domains(domains, lambda line: events.put(("log", line+"\n")))
+                return
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.-]*",address) or not re.fullmatch(r"[a-z_][a-z0-9_-]*",login):
             raise ValueError("آدرس سرور و نام کاربر SSH را وارد کنید.")
         destination = f"{login}@{address}"
@@ -105,17 +102,22 @@ def work(action, game, address, login, identity, password=None, directory=None):
                 return
             remote_run = session.run
             upload = session.upload
-            remote_run("set -e; python3 --version; docker compose version; docker info --format '{{.ServerVersion}}'; df -h .")
+            if action != "server_domains":
+                remote_run("set -e; python3 --version; docker compose version; docker info --format '{{.ServerVersion}}'; df -h .")
         else:
             options = ["-o","ConnectTimeout=12","-o","BatchMode=yes","-o","StrictHostKeyChecking=yes"]
             options += identity_options(identity)
             ssh = ["ssh",*options,destination]
-            check_server(ssh, action, destination)
+            check_server(ssh, action, destination, "true" if action=="server_domains" else None)
             events.put(("authenticated",(address,login,"key",identity)))
             def remote_run(command):
                 return run([*ssh,command])
             def upload(path, remote_path):
                 run(["scp",*options,path,destination+":"+remote_path])
+        if action == "server_domains":
+            script = (ROOT / "tools/domain_check.py").read_text(encoding="utf-8")
+            remote_run(shlex.join(["python3", "-c", script, *domains]))
+            return
         if action=="logs":
             remote_run("docker ps -a --filter label=com.docker.compose.project=appw --format '{{.Names}}' | while read -r n; do echo \"[$n]\"; docker logs --tail 40 \"$n\" 2>&1 || exit 1; done")
             return

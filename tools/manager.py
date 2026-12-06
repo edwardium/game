@@ -38,7 +38,7 @@ def button(parent,text,callback,primary=False):
 
 class Manager:
     pages=["پیشخوان","سرور و اتصال","بازی‌ها","انتشار و بازیابی","سلامت و عیب‌یابی","تاریخچهٔ عملیات","راهنمای انتشار"]
-    names={"connect":"اتصال به سرور","check":"آزمون اتصال","publish":"انتشار کل پروژه","update":"به‌روزرسانی بازی","enable":"فعال کردن بازی",
+    names={"tcp":"رایانه به سرور (TCP 22)","server_domains":"سرور به دامنه‌ها","connect":"اتصال به سرور","check":"آزمون اتصال","publish":"انتشار کل پروژه","update":"به‌روزرسانی بازی","enable":"فعال کردن بازی",
            "disable":"غیرفعال کردن بازی","preview":"پیش‌نمایش بسته","https":"بررسی دامنه و HTTPS",
            "logs":"دریافت لاگ سرویس‌ها","rollback":"بازگشت به انتشار قبلی","status":"وضعیت بازی‌ها"}
 
@@ -144,6 +144,12 @@ class Manager:
             entry.pack(anchor="e",pady=6)
             if self.busy:entry.configure(state="disabled")
             self.actions(box,[("اتصال",lambda:self.start("connect")),("تغییر اطلاعات ورود",lambda:self.start("connect",edit=True)),("ورود با کلید SSH",self.key_dialog)])
+            tests=self.card("آزمون‌های اتصال")
+            label(tests,"مسیر موردنظر را انتخاب کنید. نتیجه و جزئیات در گزارش عملیات نمایش داده می‌شود.",10,MUTED).pack(anchor="e")
+            self.actions(tests,[("رایانه به سرور · پورت ۲۲",lambda:self.start("tcp")),
+                                ("ورود SSH و Docker",lambda:self.start("check"))])
+            self.actions(tests,[("سرور به دامنه‌ها",lambda:self.start("server_domains")),
+                                ("رایانه به دامنه‌ها",lambda:self.start("https"))])
         elif page==2:
             box=self.card("فهرست بازی‌ها")
             self.listing=ttk.Treeview(box,columns=("status","remote","local","name"),show="headings",height=5,selectmode="browse")
@@ -265,7 +271,7 @@ class Manager:
         login=self.login.get().strip()
         identity=self.identity.get().strip()
         password=None
-        if action not in ("preview","https"):
+        if action not in ("preview","https","tcp"):
             if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.-]*",address):
                 self.show(1)
                 messagebox.showinfo("اتصال","آدرس سرور را وارد کنید.")

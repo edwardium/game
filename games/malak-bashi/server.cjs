@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const { randomUUID, randomInt } = require('node:crypto');
 const rooms = new Map();
-const {cities,board,play,rentFactors}=require('./rules.cjs');
+const {cities,board,play,stock,liquidationValue}=require('./rules.cjs');
 const port = Number(process.env.PORT || 4178);
 const interfaces = Object.entries(os.networkInterfaces()).sort(([a],[b]) =>
   Number(/wi-fi|wlan|wireless/i.test(b)) - Number(/wi-fi|wlan|wireless/i.test(a)));
@@ -24,7 +24,7 @@ function action(r, p, a, data, token) {
   }
   if (a === 'start') {
     check(token === r.host && r.phase === 'lobby' && r.players.length >= 2,'برای شروع دو بازیکن لازم است');
-    r.phase = 'roll'; return;
+    r.turn = randomInt(r.players.length); r.phase = 'roll'; return;
   }
   check(r.phase !== "lobby","بازی شروع نشده");
   const balances=r.players.map(player=>player.money);
@@ -78,10 +78,10 @@ const server = http.createServer(async(req,res) => {
     let r = rooms.get(u.searchParams.get('room')); check(r,'اتاق پیدا نشد');
     let p = r.players.find(x => x.key === token);
     if (a) return res.end(JSON.stringify(action(r,p,a,d,token) || {}));
-    const {host,players,...state} = r;
+    const {host,players,decks,...state} = r;
     let address = req.headers.host;
     if (/^(localhost|127\.0\.0\.1)(:|$)/.test(address)) address = ip+':'+port;
-    res.end(JSON.stringify({...state,address,host:token === host,me:p?.id,cards:p?.cards,pledged:p?.pledged||0,rentFactors,
+    res.end(JSON.stringify({...state,address,host:token === host,me:p?.id,liquidation:p?liquidationValue(r,p):0,cards:p?.cards,pledged:p?.pledged||0,stock:stock(r),
       players:players.map(({key,cards,pledged,...x}) => x)}));
   } catch(e) { res.statusCode = 400; res.end(JSON.stringify({error:e.message})); }
 });

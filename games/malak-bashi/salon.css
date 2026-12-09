@@ -55,3 +55,57 @@
 .fx.roll .dice b{animation-duration:1.25s}
 .tv .roster{max-height:max(545px,calc(100dvh - 112px));overflow:auto;scrollbar-width:thin}
 .tile-details{position:sticky;bottom:0;z-index:1}
+
+/* The auction reads as a city deed on both the shared board and the handset. */
+.auction-slip {
+  background: #fff3d4;
+  color: #233d46;
+  border: 4px double #957444;
+  border-radius: 3px;
+  padding: clamp(6px,1vh,14px) clamp(12px,2vw,30px);
+  text-align: center;
+  box-shadow: 0 5px 16px #081c2380;
+}
+.auction-slip h3,.auction-slip p {margin: 0; color: inherit}
+.auction-slip strong {display:block; color:#804224; font-size:clamp(20px,2.4vw,36px); font-variant-numeric:tabular-nums}
+.bid-options {display:flex; flex-wrap:wrap; justify-content:center; gap:5px; margin-block-start:8px}
+.board .turn-square {outline:3px solid #126a78; outline-offset:-3px}
+.board .auction-square {outline:4px double #8a4823; outline-offset:-4px}
+.owner-seal {display:inline-flex; align-items:center; max-width:100%; gap:2px; vertical-align:middle}
+.owner-seal span {overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:5ch}
+.owner-seal .medal {flex:none}
+.felt:has(.auction-slip) .engraving,.felt:has(.auction-slip) h1,.felt:has(.auction-slip) .turn-badge {display:none}
+
+/* City atlas: numbered stops around a photographic city centre. */
+.board {border:6px double #bda271; background:#243e4a; box-shadow:0 12px 30px #071a2555}
+.square {position:relative}
+.route-index {position:absolute;inset-block-start:2px;inset-inline-start:3px;font-size:clamp(8px,.72vw,12px);line-height:1.2;padding:1px 3px;color:#fff;background:#233e48;border-radius:2px;z-index:1}
+.felt.tehran,.city-tehran {--city-image:url(/tehran.webp);--city-ink:#174450}
+.felt.shiraz,.city-shiraz {--city-image:url(/shiraz.webp);--city-ink:#553449}
+.board .felt {background-image:linear-gradient(0deg,#102933ef,transparent 58%,#152e3677),var(--city-image);outline-offset:-6px}
+.felt h1 {text-shadow:0 2px 6px #07171e,0 6px 25px #07171e}
+.roster .seat.current {border-inline-start:5px solid #e8bf77}
+.handset .identity {background:linear-gradient(0deg,var(--city-ink) 8%,#142b3ac9 65%,#142b3aa6),var(--city-image) center/cover;color:#fff9e7}
+.handset .balance b {display:block;font-variant-numeric:tabular-nums;line-height:1.2}
+.handset .console nav {background:var(--city-ink);padding:5px}
+.handset .console nav button {color:#fff7e6;min-height:44px}
+.handset .console nav button[aria-pressed=true] {background:#fff4d9;color:#203e49}
+.handset .turn-head {padding:12px;border-block-end:3px double #b69769;margin-bottom:10px;background:#ece3cb}
+.handset .console-pane {background:#fffaef}
+.handset .action-tray {margin-block:12px}
+.handset .action-tray button,.handset summary {min-height:44px}
+.phone-deed summary {cursor:pointer;align-content:center;color:#204b55}
+.phone-deed .tile-details {position:static}
+.console-pane .property {margin-block:10px;padding:12px;border-inline-start:8px solid var(--band)}
+.handset :focus-visible {outline:3px solid #ad6128;outline-offset:2px}
+@media (max-width:620px) and (orientation:portrait) {
+  .handset {gap:8px}
+  .handset .identity {padding:10px 14px;text-align:start}
+  .handset .identity .medal {width:52px}
+  .handset .console-pane {padding:12px}
+  .handset .action-tray>button {flex:1}
+}
+.swap {margin-block:12px}
+.swap details,.swap fieldset {margin-block:8px;padding:8px;border:1px solid #bbab8c}
+.swap input[type=checkbox] {width:auto;min-height:auto;margin-inline-end:8px}
+.swap legend {font-weight:700}

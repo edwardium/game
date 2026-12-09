@@ -1,16 +1,33 @@
 const {randomInt}=require('node:crypto');
-const rentFactors=[1,5,15,35,45,55];
+// Six rents printed on each district deed, from empty land through hotel.
+const deedRents=[
+  [2,12,32,68,96,138],[4,18,42,84,119,165],[6,24,64,126,184,255],
+  [6,27,70,139,201,278],[8,34,81,160,226,312],[10,42,106,210,295,390],
+  [10,45,112,224,310,418],[12,51,129,249,344,465],[14,62,151,284,390,525],
+  [14,65,161,302,420,550],[16,71,177,328,448,593],[18,82,199,368,491,646],
+  [18,87,211,389,520,678],[20,94,228,417,561,725],[22,104,252,455,608,787],
+  [22,109,265,479,639,824],[24,117,280,509,675,875],[26,129,306,549,732,938],
+  [26,134,321,576,765,981],[28,143,343,611,811,1039],[35,176,410,724,952,1220],
+  [50,230,530,925,1205,1530]
+];
+function stock(room){
+  let houses=32, hotels=12;
+  for(const t of room.tiles){
+    if(t.level===5) hotels--;
+    else houses-=t.level||0;
+  }
+  return {houses,hotels};
+}
 const cities={
   تهران:['عودلاجان','سنگلج','شوش','میدان خراسان','منیریه','بهارستان','امیریه','سلسبیل','نارمک','تهرانپارس','هفت‌حوض','یوسف‌آباد','گیشا','امیرآباد','ونک','پاسداران','سعادت‌آباد','نیاوران','قیطریه','فرمانیه','تجریش','زعفرانیه'],
   شیراز:['سنگ سیاه','سردزک','لب آب','درب شاهزاده','بازار مرغ','اسحاق‌بیگ','دروازه کازرون','گود عربان','آستانه','ابیوردی','باغ تخت','زرگری','چمران','تاچارا','قصردشت','عفیف‌آباد','فرهنگ‌شهر','معالی‌آباد','قدوسی غربی','ستارخان','ارم','ستاد']
 };
 const groups=[[1,3],[6,8,9],[11,13,14],[16,18,19],[21,23,24],[26,27,29],[31,32,34],[37,39]];
-const rents=[2,4,6,6,8,10,10,12,14,14,16,18,18,20,22,22,24,26,26,28,35,50];
 function board(city){
   const tiles=Array(40), stations=city==='تهران'?['راه‌آهن','تجریش','صادقیه','فرهنگسرا']:['احسان','زندیه','نمازی','وکیل‌الرعایا'];
   let k=0;
   groups.forEach((g,group)=>g.forEach((i,j)=>{
-    tiles[i]={type:'land',group,name:cities[city][k],rent:rents[k++],price:group===7?350+j*50:60+group*40+(j===2?20:0),cost:50*(1+Math.floor(group/2)),level:0};
+    tiles[i]={type:'land',group,name:cities[city][k],tariff:deedRents[k],rent:deedRents[k++][0],price:group===7?350+j*50:60+group*40+(j===2?20:0),cost:50*(1+Math.floor(group/2)),level:0};
   }));
   function put(i,type,name,extra={}){tiles[i]={type,name,...extra}}
   put(0,'start','شروع');put(10,'jail',city==='تهران'?'زندان اوین':'زندان عادل‌آباد');put(20,'park','پارکینگ آزاد');put(30,'go','برو به زندان');
@@ -31,7 +48,22 @@ function rent(r,t){
   const count=r.tiles.filter(x=>x.type===t.type&&x.owner===t.owner).length;
   if(t.type==='station')return 25*2**(count-1);
   if(t.type==='utility')return r.dice.reduce((a,b)=>a+b,0)*(count===1?4:10);
-  return t.rent*(t.level?rentFactors[t.level]:setOwned(r,t)?2:1);
+  return t.level?t.tariff[t.level]:t.rent*(setOwned(r,t)?2:1);
+}
+function drawEvent(room, type) {
+  room.decks ??= {};
+  if (!room.decks[type]?.length) room.decks[type] = [0, 1, 2, 3];
+  const deck = room.decks[type];
+  return deck.splice(randomInt(deck.length), 1)[0];
+}
+function liquidationValue(room, player) {
+  let total = 0;
+  for (const tile of room.tiles) {
+    if (tile.owner !== player.id) continue;
+    if (!tile.mortgage) total += tile.price / 2;
+    if (tile.level) total += tile.level * tile.cost / 2;
+  }
+  return total;
 }
 function land(r,p){
   const t=r.tiles[p.pos];r.phase='end';r.log=p.name+' به '+t.name+' رسید';
@@ -41,7 +73,7 @@ function land(r,p){
   }else if(t.type==='go')jail(r,p);
   else if(t.type==='tax'){charge(r,p,t.fee);r.log+=' · پرداخت '+t.fee+' سکه'}
   else if(['chance','quest'].includes(t.type)){
-    const card=randomInt(4);
+    const card=drawEvent(r,t.type);
     if(t.type==='chance'){
       if(card===0){p.pos=0;p.money+=200;r.log+=' · به شروع برو و ۲۰۰ سکه بگیر'}
       if(card===1){p.cards++;r.log+=' · کارت آزادی از زندان گرفتی'}
@@ -62,18 +94,58 @@ function next(r){
   }
   r.extra=false;r.phase='roll';r.creditor=null;
 }
+function tradeSide(room,player,data) {
+  requireMove(data && Array.isArray(data.tiles));
+  const {tiles,cash,cards}=data;
+  requireMove(Number.isSafeInteger(cash)&&cash>=0&&cash<=Math.max(0,player.money));
+  requireMove(Number.isSafeInteger(cards)&&cards>=0&&cards<=player.cards);
+  requireMove(new Set(tiles).size===tiles.length);
+  let fee=0;
+  for(const i of tiles){
+    const t=room.tiles[i];
+    requireMove(Number.isInteger(i)&&t&&t.owner===player.id);
+    requireMove(t.type!=='land'||groups[t.group].every(j=>!room.tiles[j].level),'ابتدا ساختمان‌های گروه را بفروش');
+    if(t.mortgage)fee+=Math.ceil(t.price/20);
+  }
+  return {tiles,cash,cards,fee};
+}
+function settlement(room,seller,buyer,give,take) {
+  const left=tradeSide(room,seller,give),right=tradeSide(room,buyer,take);
+  requireMove(left.tiles.length+right.tiles.length+left.cards+right.cards+left.cash+right.cash>0);
+  const delta=right.cash-left.cash;
+  requireMove(seller.money+delta-right.fee>=Math.min(0,seller.money)&&buyer.money-delta-left.fee>=Math.min(0,buyer.money),'موجودی برای معامله و هزینهٔ انتقال رهن کافی نیست');
+  return {left,right,delta};
+}
+function startSale(room,tile,actor){
+  room.auction={tile,bid:0,winner:null,active:room.players.filter(p=>!p.out).map(p=>p.id),actor};
+  room.phase='auction';
+}
 function play(r,p,a,d){
   requireMove(p&&!p.out);
   if(r.offer){
     const o=r.offer;
     if(a==='cancel'){requireMove(p.id===r.turn);delete r.offer;return}
     requireMove(p.id===o.buyer&&['accept','decline'].includes(a));
-    if(a==='accept'){
+    if(a==='accept'&&o.item==='swap'){
+      const seller=r.players[r.turn];
+      const {left,right,delta}=settlement(r,seller,p,o.give,o.take);
+      seller.money+=delta-right.fee; p.money-=delta+left.fee;
+      seller.cards+=right.cards-left.cards; p.cards+=left.cards-right.cards;
+      for(const i of left.tiles) r.tiles[i].owner=p.id;
+      for(const i of right.tiles) r.tiles[i].owner=seller.id;
+      r.log='معاملهٔ '+seller.name+' و '+p.name+' ثبت شد';
+    }else if(a==='accept'){
       requireMove(p.money>=o.price);p.money-=o.price;r.players[r.turn].money+=o.price;
       if(o.item==='release'){r.players[r.turn].cards--;p.cards++}else r.tiles[o.tile].owner=p.id;
       r.log=p.name+' پیشنهاد خرید را پذیرفت';
     }
     delete r.offer;return;
+  }
+  if(a==='swap'){
+    requireMove(r.turn===p.id&&['roll','buy','end'].includes(r.phase));
+    const buyer=r.players[d.buyer];requireMove(buyer&&!buyer.out&&buyer!==p);
+    const {left,right}=settlement(r,p,buyer,d.give,d.take);
+    r.offer={item:'swap',buyer:buyer.id,give:left,take:right};return;
   }
   if(a==='offer'){
     requireMove(r.turn===p.id&&['roll','end','buy'].includes(r.phase));
@@ -92,30 +164,54 @@ function play(r,p,a,d){
   if(r.phase==='auction'){
     const v=r.auction;
     requireMove(v.actor===p.id&&['bid','pass'].includes(a));
-    if(a==='bid'){const n=v.bid+10;requireMove(p.money>=n,'موجودی کافی نیست');v.bid=n;v.winner=p.id}
+    if(a==='bid'){
+      const step=d?.step===undefined?10:d.step;
+      requireMove([10,50,100].includes(step),'افزایش پیشنهاد نامعتبر است');
+      const amount=v.bid+step;
+      requireMove(p.money>=amount,'موجودی کافی نیست');
+      v.bid=amount;
+      v.winner=p.id;
+    }
     else v.active=v.active.filter(id=>id!==p.id);
     const others=v.active.filter(id=>id!==v.winner);
     if(others.length){v.actor=others.find(id=>id>p.id)??others[0];return}
     if(v.winner!=null){const w=r.players[v.winner];w.money-=v.bid;r.tiles[v.tile].owner=w.id;r.log=w.name+' برندهٔ مزایده شد'}
-    delete r.auction;r.phase='end';return;
+    delete r.auction;
+    if(r.bankSales?.length){startSale(r,r.bankSales.shift(),r.turn);return}
+    r.phase=r.bankSales?'roll':'end';delete r.bankSales;return;
   }
   requireMove(p.id===r.turn&&r.phase!=='done','نوبت شما نیست');
-  if(a==='pledgeCard'){requireMove(p.cards>0);p.cards--;p.pledged=(p.pledged||0)+1;p.money+=25;return}
   if(a==='redeemCard'){requireMove(p.pledged>0&&p.money>=28);p.pledged--;p.cards++;p.money-=28;return}
+  if(a==='sellGroup'){
+    const t=r.tiles[d.tile];requireMove(t?.type==='land'&&t.owner===p.id&&setOwned(r,t));
+    for(const i of groups[t.group]){const unit=r.tiles[i];p.money+=unit.level*unit.cost/2;unit.level=0}
+    return;
+  }
   if(['build','sell','mortgage','redeem'].includes(a)){
     const t=r.tiles[d.tile];requireMove(t&&t.owner===p.id);
     const set=t.type==='land'?groups[t.group].map(i=>r.tiles[i]):[t];
-    if(a==='build'){requireMove(t.type==='land'&&setOwned(r,t)&&set.every(x=>!x.mortgage&&x.level>=t.level)&&t.level<5&&p.money>=t.cost,'گروه کامل، ساخت یکنواخت و موجودی کافی لازم است');p.money-=t.cost;t.level++}
-    if(a==='sell'){requireMove(t.level>0&&set.every(x=>x.level<=t.level),'اول از ملک پُرساختمان‌تر بفروش');p.money+=t.cost/2;t.level--}
+    if(a==='build'){const supply=stock(r);requireMove(t.level===4?supply.hotels>0:supply.houses>0,'موجودی ساختمان بانک کافی نیست');requireMove(t.type==='land'&&setOwned(r,t)&&set.every(x=>!x.mortgage&&x.level>=t.level)&&t.level<5&&p.money>=t.cost,'گروه کامل، ساخت یکنواخت و موجودی کافی لازم است');p.money-=t.cost;t.level++}
+    if(a==='sell'){requireMove(t.level!==5||stock(r).houses>=4,'برای تبدیل هتل چهار خانه لازم است؛ می‌توانی کل ساختمان‌های گروه را بفروشی');requireMove(t.level>0&&set.every(x=>x.level<=t.level),'اول از ملک پُرساختمان‌تر بفروش');p.money+=t.cost/2;t.level--}
     if(a==='mortgage'){requireMove(!t.mortgage&&set.every(x=>!x.level),'ابتدا ساختمان‌های گروه را بفروش');t.mortgage=true;p.money+=t.price/2}
-    if(a==='redeem'){const cost=Math.ceil(t.price*.55);requireMove(t.mortgage&&p.money>=cost);p.money-=cost;t.mortgage=false}
+    if(a==='redeem'){const cost=Math.ceil(t.price*55/100);requireMove(t.mortgage&&p.money>=cost);p.money-=cost;t.mortgage=false}
     return;
   }
   if(a==='bankrupt'){
-    requireMove(p.money<0);const to=r.creditor;
+    requireMove(p.money<0);
+    requireMove(p.money+liquidationValue(r,p)<0,'با نقد کردن دارایی‌ها هنوز می‌توانی بدهی را بپردازی');
+    const to=r.creditor;
+    for(const tile of r.tiles.filter(x=>x.owner===p.id&&x.level)){
+      p.money+=tile.level*tile.cost/2;
+      tile.level=0;
+    }
     if(to!=null){r.players[to].money+=p.money;r.players[to].cards+=p.cards;r.players[to].pledged=(r.players[to].pledged||0)+(p.pledged||0)}
-    for(const t of r.tiles.filter(x=>x.owner===p.id)){if(to==null){delete t.owner;t.mortgage=false;if(t.type==='land')t.level=0}else t.owner=to}
-    p.money=0;p.cards=0;p.pledged=0;p.out=true;r.log=p.name+' ورشکست شد';next(r);return;
+    const returned=r.tiles.flatMap((t,i)=>t.owner===p.id?[i]:[]);
+    for(const i of returned){const t=r.tiles[i];if(to==null){delete t.owner;t.mortgage=false;if(t.type==='land')t.level=0}else {t.owner=to;if(t.mortgage)r.players[to].money-=Math.ceil(t.price/20)}}
+    p.money=0;p.cards=0;p.pledged=0;p.out=true;r.log=p.name+' ورشکست شد';next(r);
+    if(to==null&&returned.length&&r.phase!=='done'){
+      r.bankSales=returned;startSale(r,r.bankSales.shift(),r.turn);
+    }
+    return;
   }
   requireMove(p.money>=0,'برای تسویه بدهی، ملک را رهن بده یا ساختمان بفروش');
   if(a==='bail'||a==='card'){requireMove(r.phase==='roll'&&p.jail!=null);
@@ -132,8 +228,8 @@ function play(r,p,a,d){
     const dest=p.pos+r.dice[0]+r.dice[1];if(dest>=40)p.money+=200;p.pos=dest%40;const landed=p.pos;land(r,p);return {landed};
   }
   const t=r.tiles[p.pos];
-  if(a==='auction'){requireMove(r.phase==='buy');const active=r.players.filter(x=>!x.out).map(x=>x.id);r.auction={tile:p.pos,bid:0,winner:null,active,actor:p.id};r.phase='auction';return}
+  if(a==='auction'){requireMove(r.phase==='buy');startSale(r,p.pos,p.id);return}
   if(a==='buy'){requireMove(r.phase==='buy'&&p.money>=t.price);p.money-=t.price;t.owner=p.id;r.log=p.name+' سند '+t.name+' را خرید';r.phase='end';return}
   requireMove(a==='next'&&r.phase==='end');next(r);
 }
-module.exports={board,cities,play,rentFactors};
+module.exports={board,cities,play,stock,liquidationValue};

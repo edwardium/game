@@ -29,7 +29,19 @@ function square(t,i,s){
   let x,y;
   if(i<=10){x=11-i;y=11}else if(i<=20){x=1;y=21-i}else if(i<=30){x=i-19;y=1}else{x=11;y=i-29}
   const owner=s.players[t.owner];
-  return '<div data-square="'+i+'" class="square kind-'+t.type+' '+(i%10===0?'corner':'')+'" style="grid-area:'+y+'/'+x+';--band:'+(bands[t.group]||'#e4d9b8')+'">'+(tileArt(t)?cardArt(tileArt(t)):'')+'<div class="strip">'+(t.level===5?'🏨':'▪'.repeat(t.level||0))+'</div><div class="sqname">'+(symbols[t.type]&&!tileArt(t)?'<em>'+symbols[t.type]+'</em>':'')+escape(t.name)+'</div><small>'+(owner?characters[owner.avatar]+(t.mortgage?' رهن':''):t.price?fa(t.price):'')+'</small><div class="pieces">'+s.players.filter(p=>!p.out&&p.pos===i).map(p=>'<span data-piece="'+p.id+'" title="'+escape(p.name)+'">'+characters[p.avatar]+'</span>').join('')+'</div></div>';
+  return '<div data-square="'+i+'" class="square kind-'+t.type+' '+(i%10===0?'corner ':'')+(i===s.players[s.turn].pos?'turn-square ':'')+(i===s.auction?.tile?'auction-square':'')+'" style="grid-area:'+y+'/'+x+';--band:'+(bands[t.group]||'#e4d9b8')+'"><span class="route-index" aria-hidden="true">'+fa(i+1)+'</span>'+(tileArt(t)?cardArt(tileArt(t)):'')+'<div class="strip">'+(t.level===5?'🏨':'▪'.repeat(t.level||0))+'</div><div class="sqname">'+(symbols[t.type]&&!tileArt(t)?'<em>'+symbols[t.type]+'</em>':'')+escape(t.name)+'</div><small>'+(owner?'<span class="owner-seal" title="'+escape(owner.name)+'">'+characters[owner.avatar]+'<span>'+escape(owner.name)+'</span></span>'+(t.mortgage?' رهن':''):t.price?fa(t.price):'')+'</small><div class="pieces">'+s.players.filter(p=>!p.out&&p.pos===i).map(p=>'<span data-piece="'+p.id+'" title="'+escape(p.name)+'">'+characters[p.avatar]+'</span>').join('')+'</div></div>';
+}
+function auctionPanel(s, interactive) {
+  const auction=s.auction;
+  const leader=s.players[auction.winner];
+  const actor=s.players[auction.actor];
+  const bids=[10,50,100].filter(step=>actor.money>=auction.bid+step);
+  const buttons=interactive?'<div class="bid-options">'+bids.map(step=>
+    '<button data-action="bid" data-step="'+step+'">پیشنهاد '+fa(auction.bid+step)+'</button>'
+  ).join('')+btn('pass','خروج از مزایده')+'</div>':'';
+  return '<section class="auction-slip"><small>مزایدهٔ ملک</small><h3>'+escape(s.tiles[auction.tile].name)+'</h3>'+
+    '<strong>'+fa(auction.bid)+' سکه</strong><p>'+(leader?'بالاترین پیشنهاد از '+escape(leader.name):'در انتظار اولین پیشنهاد')+
+    '</p><p>نوبت پیشنهاد '+escape(actor.name)+'</p>'+buttons+'</section>';
 }
 function decisionPlayer(s){return s.auction?.actor??s.offer?.buyer??s.turn;}
 function playerCard(s,p){
@@ -42,13 +54,13 @@ function tileDetails(s,i){
   const t=s.tiles[i], rows=[];
   const row=(name,value)=>rows.push('<div><dt>'+name+'</dt><dd>'+value+'</dd></div>');
   if(t.price){
-    row('بهای خرید',fa(t.price));row('رهن دولتی / فک رهن',fa(t.price/2)+' / '+fa(Math.ceil(t.price*.55)));
+    row('بهای خرید',fa(t.price));row('رهن دولتی / فک رهن',fa(t.price/2)+' / '+fa(Math.ceil(t.price*55/100)));
     if(t.owner!=null)row('مالک',escape(s.players[t.owner].name)+(t.mortgage?' · در رهن':''));
   }
   if(t.type==='land'){
     row('اجاره زمین / گروه کامل',fa(t.rent)+' / '+fa(t.rent*2));
-    row('اجاره با ۱ تا ۴ خانه',(s.rentFactors||[1,5,15,35,45,55]).slice(1,5).map(f=>fa(t.rent*f)).join('، '));
-    row('اجاره هتل',fa(t.rent*55));row('هزینه هر ارتقا',fa(t.cost));
+    row('اجاره با ۱ تا ۴ خانه',t.tariff.slice(1,5).map(fa).join('، '));
+    row('اجاره هتل',fa(t.tariff[5]));row('هزینه هر ارتقا',fa(t.cost));
   }else if(t.type==='station')row('اجاره با ۱ تا ۴ ایستگاه','۲۵، ۵۰، ۱۰۰، ۲۰۰');
   else if(t.type==='utility')row('اجاره با یک / دو شرکت','۴ / ۱۰ برابر تاس');
   else if(t.fee)row('پرداخت به دولت',fa(t.fee));
@@ -58,14 +70,20 @@ function tileDetails(s,i){
 function table(s){
   const active=s.players[decisionPlayer(s)];
   const roll=(s.events||[]).filter(e=>e.dice.length).at(-1);
-  return '<div class="salon"><aside class="roster"><h2>بازیکنان میز</h2>'+s.players.map(p=>playerCard(s,p)).join('')+tileDetails(s,roll?.landed??roll?.to??s.players[s.turn].pos)+'</aside><div class="table-wrap"><div class="board">'+s.tiles.map((t,i)=>square(t,i,s)).join('')+'<section class="felt '+(s.city==='شیراز'?'shiraz':'tehran')+'"><div class="engraving" aria-hidden="true">❖</div><small>شهر '+escape(s.city)+'　 •　 دور '+fa(s.round)+'</small><h1>ملاک باشی</h1><div class="turn-badge">'+characters[active.avatar]+'<div><small>'+(s.auction?'نوبت پیشنهاد':s.offer?'پاسخ به معامله':'نوبت بازی')+'</small><strong>'+escape(active.name)+'</strong></div></div>'+dice(s) +eventNote(s)+(s.auction?'<b>مزایده · '+fa(s.auction.bid)+' سکه</b>':'')+'</section></div></div></div>';
+  return '<div class="salon"><aside class="roster"><h2>بازیکنان میز</h2>'+s.players.map(p=>playerCard(s,p)).join('')+tileDetails(s,roll?.landed??roll?.to??s.players[s.turn].pos)+'</aside><div class="table-wrap"><div class="board">'+s.tiles.map((t,i)=>square(t,i,s)).join('')+'<section class="felt '+(s.city==='شیراز'?'shiraz':'tehran')+'"><div class="engraving" aria-hidden="true">❖</div><small>شهر '+escape(s.city)+'　 •　 دور '+fa(s.round)+'</small><h1>ملاک باشی</h1><div class="turn-badge">'+characters[active.avatar]+'<div><small>'+(s.auction?'نوبت پیشنهاد':s.offer?'پاسخ به معامله':'نوبت بازی')+'</small><strong>'+escape(active.name)+'</strong></div></div>'+ (s.auction?auctionPanel(s,false):dice(s)+eventNote(s))+'</section></div></div></div>';
 }
 function controls(s,me){
   if(me.out)return '<p>ورشکسته شدی؛ می‌توانی ادامهٔ بازی را دنبال کنی.</p>';
+  if(s.offer?.item==='swap'){
+    const o=s.offer;
+    const describe=x=>[...x.tiles.map(i=>escape(s.tiles[i].name)+(s.tiles[i].mortgage?' (رهن)':'')),fa(x.cash)+' سکه',fa(x.cards)+' کارت آزادی'].join('، ');
+    return '<h3>پیشنهاد معاوضه</h3><p>'+escape(s.players[s.turn].name)+' می‌دهد: '+describe(o.give)+'</p><p>'+escape(s.players[o.buyer].name)+' می‌دهد: '+describe(o.take)+'</p><p>هزینهٔ انتقال برای دریافت‌کنندهٔ اول / دوم: '+fa(o.take.fee)+' / '+fa(o.give.fee)+' سکه</p>'+
+      (me.id===o.buyer?btn('accept','تأیید معامله')+btn('decline','رد پیشنهاد'):me.id===s.turn?btn('cancel','لغو پیشنهاد'):'در انتظار پاسخ خریدار');
+  }
   if(s.offer){const o=s.offer;return '<h3>پیشنهاد فروش '+(o.item==='release'?'کارت آزادی':escape(s.tiles[o.tile].name))+'</h3><p>'+fa(o.price)+' سکه به '+escape(s.players[o.buyer].name)+'</p>'+(me.id===o.buyer?btn('accept','قبول معامله')+btn('decline','رد پیشنهاد'):me.id===s.turn?btn('cancel','لغو پیشنهاد'):'در انتظار پاسخ خریدار')}
-  if(s.auction){const v=s.auction;return '<h3>مزایدهٔ '+escape(s.tiles[v.tile].name)+'</h3><p>پیشنهاد فعلی '+fa(v.bid)+' سکه</p>'+(v.actor===me.id?(me.money>=v.bid+10?btn('bid','پیشنهاد '+fa(v.bid+10)+' سکه'):'')+btn('pass','خروج از مزایده'):'نوبت پیشنهاد '+escape(s.players[v.actor].name))}
+  if(s.auction)return auctionPanel(s,s.auction.actor===me.id);
   if(me.id!==s.turn)return 'نوبت '+escape(s.players[s.turn].name);
-  if(me.money<0)return '<p>بدهی را با فروش ساختمان یا رهن سند بپرداز.</p>'+btn('bankrupt','اعلام ورشکستگی');
+  if(me.money<0)return '<p>بدهی '+fa(-me.money)+' سکه · ارزش قابل نقد '+fa(s.liquidation)+' سکه</p><button data-page="deeds">دفتر املاک</button>'+(s.cards?'<button data-page="cards">کارت‌های من</button>':'')+(me.money+s.liquidation<0?btn('bankrupt','اعلام ورشکستگی'):'');
   if(s.phase==='roll')return (me.jail!=null?'<p>در زندان هستی. جفت بیاور یا پیش از تاس آزاد شو.</p>'+(me.money>=50?btn('bail','وثیقه · ۵۰ سکه'):'')+(s.cards?btn('card','کارت آزادی'):''):'')+btn('roll','تاس بریز');
   const t=s.tiles[me.pos];
   if(s.phase==='buy')return (me.money>=t.price?btn('buy','خرید سند · '+fa(t.price)):'')+btn('auction','شروع مزایده');
@@ -80,17 +98,31 @@ function deed(t,i,s,me){
   const action=(a,label)=>'<button data-action="'+a+'" data-tile="'+i+'">'+label+'</button>';
   let buttons='';
   if(s.turn===me.id&&!s.auction&&!s.offer){
-    if(t.mortgage)buttons+=action('redeem','فک رهن · '+fa(Math.ceil(t.price*.55)));
+    if(t.mortgage)buttons+=action('redeem','فک رهن · '+fa(Math.ceil(t.price*55/100)));
     else{
       if(!group.some(x=>x.level))buttons+=action('mortgage','رهن · '+fa(t.price/2));
-      if(t.type==='land'&&group.every(x=>x.owner===me.id&&!x.mortgage&&x.level>=t.level)&&t.level<5)buttons+=action('build',(t.level===4?'ساخت هتل':'ساخت خانه')+' · '+fa(t.cost));
-      if(t.level&&group.every(x=>x.level<=t.level))buttons+=action('sell','فروش ساختمان · '+fa(t.cost/2));
+      if(t.type==='land'&&group.every(x=>x.owner===me.id&&!x.mortgage&&x.level>=t.level)&&t.level<5&&(t.level===4?s.stock.hotels:s.stock.houses)>0&&me.money>=t.cost)buttons+=action('build',(t.level===4?'ساخت هتل':'ساخت خانه')+' · '+fa(t.cost));
+      if(t.level===5&&s.stock.houses<4)buttons+=action('sellGroup','فروش همهٔ ساختمان‌های گروه');
+      if(t.level&&(t.level!==5||s.stock.houses>=4)&&group.every(x=>x.level<=t.level))buttons+=action('sell','فروش ساختمان · '+fa(t.cost/2));
     }
   }
   if(s.turn===me.id&&!s.auction&&!s.offer&&!t.mortgage&&!group.some(x=>x.level)){
     buttons+=saleForm(s,me,t.price,'data-tile="'+i+'"');
   }
   return '<article class="property" style="--band:'+(bands[t.group]||'#c6b689')+'"><strong>'+escape(t.name)+'</strong><small>'+fa(t.price)+' سکه'+(t.mortgage?' · در رهن':t.level===5?' · هتل':t.level?' · '+fa(t.level)+' خانه':'')+'</small>'+buttons+'</article>';
+}
+function swapForm(s,me) {
+  function bundle(owner,side){
+    const assets=s.tiles.map((t,i)=>{
+      if(t.owner!==owner.id||t.type==='land'&&s.tiles.some(x=>x.group===t.group&&x.level))return '';
+      return '<label><input type="checkbox" value="'+i+'">'+escape(t.name)+(t.mortgage?' · رهن، هزینهٔ انتقال '+fa(Math.ceil(t.price/20)):'')+'</label>';
+    }).join('');
+    return '<fieldset data-side="'+side+'"><legend>دارایی پیشنهادی '+escape(owner.name)+'</legend>'+assets+
+      '<label>سکه<input type="number" class="cash" min="0" value="0"></label><label>کارت آزادی<input type="number" class="cards" min="0" value="0"></label></fieldset>';
+  }
+  return '<details class="swap"><summary>معاوضه با بازیکنان</summary>'+s.players.filter(p=>p.id!==me.id&&!p.out).map(p=>
+    '<details><summary>'+escape(p.name)+'</summary>'+bundle(me,'give')+bundle(p,'take')+
+    '<button data-action="swap" data-buyer="'+p.id+'">ارسال پیشنهاد به '+escape(p.name)+'</button></details>').join('')+'</details>';
 }
 let controllerPage='turn';
 function controller(s,me){
@@ -99,17 +131,17 @@ function controller(s,me){
   const nav=tabs.map(([key,icon,title])=>'<button data-page="'+key+'" aria-pressed="'+(controllerPage===key)+'"><i>'+icon+'</i>'+title+'</button>').join('');
   let content='';
   if(controllerPage==='deeds'){
-    content='<h2>دفتر املاک</h2>'+ (s.tiles.map((t,i)=>t.owner===me.id?deed(t,i,s,me):'').join('')||'<p>هنوز سندی نداری. وقتی روی ملک آزاد ایستادی، می‌توانی آن را بخری.</p>');
+    content='<h2>دفتر املاک</h2><p>بانک · '+fa(s.stock.houses)+' خانه و '+fa(s.stock.hotels)+' هتل</p>'+(s.turn===me.id&&!s.offer&&!s.auction?swapForm(s,me):'')+ (s.tiles.map((t,i)=>t.owner===me.id?deed(t,i,s,me):'').join('')||'<p>هنوز سندی نداری. وقتی روی ملک آزاد ایستادی، می‌توانی آن را بخری.</p>');
   }else if(controllerPage==='cards'){
     content='<h2>کارت‌های من</h2><div class="ticket"><i>✧</i><div><strong>آزادی از زندان</strong><small>'+fa(s.cards)+' کارت در دست</small></div></div>'+(s.cards&&me.jail!=null&&s.turn===me.id&&s.phase==='roll'&&!s.offer?btn('card','استفاده از کارت آزادی'):'');
     content+='<article><small>در رهن دولت · '+fa(s.pledged||0)+'</small>';
     if(s.turn===me.id&&!s.offer&&!s.auction&&!me.out){
-      if(s.cards)content+=btn('pledgeCard','رهن یک کارت · ۲۵ سکه')+saleForm(s,me,50,'data-item="release"');
+      if(s.cards)content+=saleForm(s,me,50,'data-item="release"');
       if(s.pledged)content+=btn('redeemCard','فک رهن یک کارت · ۲۸ سکه');
     }
     content+='</article>';
   }else{
-    content='<div class="turn-head"><div><small>موقعیت مهره</small><h2>'+escape(s.tiles[me.pos].name)+'</h2></div>'+dice(s)+'</div>'+eventNote(s)+'<div class="action-tray">'+controls(s,me)+'</div>';
+    content='<div class="turn-head"><div><small>خانهٔ '+fa(me.pos+1)+' از '+fa(s.tiles.length)+'</small><h2>'+escape(s.tiles[me.pos].name)+'</h2></div>'+dice(s)+'</div>'+eventNote(s)+'<div class="action-tray">'+controls(s,me)+'</div><details class="phone-deed"><summary>جزئیات خانه و تعرفه‌ها</summary>'+tileDetails(s,me.pos)+'</details>';
   }
-  return '<div class="rotate-note">برای چیدمان افقی، گوشی را بچرخانید ↻</div><div class="handset"><aside class="identity">'+characters[me.avatar]+'<div><strong>'+escape(me.name)+'</strong><small>'+characterNames[me.avatar]+'</small></div><div class="balance"><small>موجودی کیف پول</small><b>'+fa(me.money)+'</b> سکه</div></aside><section class="console"><nav>'+nav+'</nav><div class="console-pane">'+content+'</div></section></div>';
+  return '<div class="handset '+(s.city==='شیراز'?'city-shiraz':'city-tehran')+'"><aside class="identity">'+characters[me.avatar]+'<div><strong>'+escape(me.name)+'</strong><small>'+escape(s.city)+' · دور '+fa(s.round)+'</small></div><div class="balance"><small>موجودی کیف پول</small><b>'+fa(me.money)+'</b> سکه</div></aside><section class="console"><nav>'+nav+'</nav><div class="console-pane">'+content+'</div></section></div>';
 }

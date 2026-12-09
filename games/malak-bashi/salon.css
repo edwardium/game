@@ -109,3 +109,82 @@
 .swap details,.swap fieldset {margin-block:8px;padding:8px;border:1px solid #bbab8c}
 .swap input[type=checkbox] {width:auto;min-height:auto;margin-inline-end:8px}
 .swap legend {font-weight:700}
+
+/* Shared display: the city occupies the stage and live information has a fixed baseline. */
+.tv {background:#0b1c23}
+.tv main {max-width:2200px;padding-inline:clamp(10px,1.35vw,32px)}
+.tv #view>.eyebrow {display:none}
+.broadcast {--rail:clamp(202px,18vw,340px);grid-template-columns:var(--rail) minmax(0,1fr)}
+.broadcast .board {height:max(545px,calc(100dvh - 94px));border:1px solid #6c837b;border-radius:8px;padding:5px;gap:3px;background:#1a3033}
+.broadcast .stage {
+  padding:0;outline:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;
+  align-items:stretch;justify-content:stretch;gap:0;text-align:start;border-radius:3px;
+  background-image:linear-gradient(180deg,#071d2ad9 0%,transparent 30%,#061a2533 46%,#071b25eb 81%),var(--city-image);
+}
+.broadcast .stage:before {display:none}
+.stage-top {display:flex;align-items:center;justify-content:space-between;padding:clamp(10px,1.4vw,25px);font-size:clamp(15px,1.12vw,24px);font-weight:750;color:#fff4d9}
+.stage .screen-toggle {font:inherit;font-size:.85em;border:1px solid #c8d6cf99;color:white;background:#10292de0;border-radius:4px;padding:.3em .8em;margin:0}
+.city-scene {display:flex;align-items:flex-end;min-height:0;padding:0 clamp(16px,2.4vw,50px) clamp(10px,1.4vw,26px)}
+.city-caption {color:#fff8e6;text-shadow:0 2px 12px #06141c}
+.city-caption small {font-size:clamp(14px,1.3vw,26px);font-weight:720}
+.board .stage .city-caption h1 {display:block;color:white;font-size:clamp(46px,6.6vw,134px);line-height:1.13;font-weight:900;margin:0}
+.live-desk {display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto;align-items:center;gap:1vw;background:#102d32f5;border-block-start:2px solid #dbb66d;padding:clamp(8px,1vw,22px) clamp(12px,1.7vw,34px)}
+.live-desk strong,.live-desk small {display:block;overflow-wrap:anywhere}
+.live-desk strong {font-size:clamp(17px,1.65vw,34px);line-height:1.35;color:#fff6e2}
+.live-desk small {color:#f0c980;font-size:clamp(12px,.95vw,21px)}
+.desk-player {display:flex;align-items:center;gap:.65vw;min-width:0}
+.desk-player .medal {width:clamp(36px,4vw,76px)}
+.desk-location {border-inline-start:1px solid #6f8680;padding-inline-start:1.2vw}
+.live-desk .dice {margin:0}
+.desk-event {padding:6px 1.8vw;background:#092127;color:#eef6eb;font-size:clamp(14px,1.13vw,24px)}
+.stage .desk-event .ticker,.stage .desk-event .revealed-card {margin:0;background:transparent;color:inherit;padding:0;border:0;text-align:start}
+.stage .desk-event .card-art {width:24px}
+.city-scene .auction-slip {margin:auto;min-width:52%;text-align:center}
+.broadcast .roster {gap:6px;padding:4px 0;max-height:calc(100dvh - 90px)}
+.rail-heading {display:flex;align-items:baseline;justify-content:space-between;padding-block:4px 9px;border-bottom:1px solid #52736d}
+.rail-heading span {font-size:clamp(11px,.85vw,18px);color:#c3d6cc}
+.broadcast .seat {border-radius:4px;background:#183038;border:1px solid #345158;padding:.45vw .65vw}
+.broadcast .seat.current {background:#25464a;border-inline-start:4px solid #f1c276}
+.broadcast .seat strong {font-size:clamp(15px,1.3vw,27px);color:#fff9e9}
+.broadcast .seat-stats {font-variant-numeric:tabular-nums;color:#c5d5cd}
+.rail-deed summary {cursor:pointer;padding:9px;color:#eed29b}
+.rail-deed .tile-details {position:static}
+.broadcast .kind-land {border-radius:2px;background:linear-gradient(155deg,#fffcf0,#e5e3d3);border-block-start:4px solid var(--band)}
+.broadcast .kind-land .strip {height:auto;background:transparent;color:#36544b;line-height:1}
+.broadcast .kind-land .sqname {font-weight:850;font-size:clamp(12px,1.04vw,22px)}
+.broadcast .turn-square {outline:3px solid #ffbd51;outline-offset:-3px}
+.broadcast .route-index {background:#253e42;color:#fff7d9}
+@media (max-height:760px) {
+  .broadcast .seat .medal {width:36px}
+  .broadcast .seat {padding-block:3px}
+  .city-scene .auction-slip {padding-block:3px}
+}
+@media (max-width:850px) {
+  .broadcast {display:flex;flex-direction:column}
+  .broadcast .table-wrap,.broadcast .roster {width:100%}
+  .broadcast .table-wrap {order:-1}
+}
+.broadcast .seat.current .seat-stats span:first-child {color:#ffe0a2}
+
+/* Each district group shares a print across the board, deed and handset. */
+.district-art {display:block;background-image:url(/districts.jpg);background-size:200% 400%;background-repeat:no-repeat;pointer-events:none}
+.broadcast .kind-land {isolation:isolate;overflow:hidden;padding:0;justify-content:flex-end;color:#fff8e4;background:#193137}
+.broadcast .kind-land>.district-art {position:absolute;inset:0;z-index:-2}
+.broadcast .kind-land::after {inset:0;z-index:-1;border:0;background:linear-gradient(0deg,#071d26 0%,#071d26d9 25%,#071d2600 75%)}
+.broadcast .kind-land .sqname {color:white;text-shadow:0 1px 3px #081a22;padding-inline:2px;line-height:1.16}
+.broadcast .kind-land small {color:#ffe8a5;line-height:1.15;min-height:1em;font-weight:700}
+.broadcast .kind-land .strip {right:0;left:auto;width:auto;z-index:1;padding-inline:3px;background:#1a302f;color:white;inset-inline-start:auto;inset-inline-end:0}
+.broadcast .kind-land .strip:empty {display:none}
+.broadcast .kind-land .pieces {bottom:auto;top:3px;max-width:76%}
+.broadcast .kind-land .pieces .medal {width:clamp(16px,1.55vw,32px)}
+.city-scene:has(.district-print) {justify-content:center;align-items:center;padding:clamp(6px,1.8vh,22px)}
+.district-print {display:grid;grid-template-rows:minmax(0,1fr) auto;width:min(78%,52vh);height:95%;max-height:38vh;margin:0;padding:5px;background:#fff2d6;color:#233b3d;box-shadow:0 10px 24px #051b25aa;transform:rotate(-1.5deg)}
+.print-caption {display:flex;align-items:center;justify-content:space-between;padding:4px 12px;gap:12px}
+.stage .print-caption small {color:#4d645d;font-size:clamp(12px,.95vw,18px)}
+.stage .print-caption h2 {color:#213c39;font-weight:850;font-size:clamp(21px,2.4vw,48px);line-height:1.25}
+.print-caption b {border-inline-start:1px solid #a68f64;padding-inline-start:10px;font-size:clamp(15px,1.2vw,24px)}
+.console .property>.district-art {height:clamp(65px,12vh,120px);margin-bottom:8px;border-radius:4px}
+.handset .turn-head:has(.district-art) {position:relative;isolation:isolate;overflow:hidden;background:#183338;color:#fff9df;border:0;min-height:100px}
+.turn-head>.district-art {position:absolute;inset:0;z-index:-2}
+.turn-head:has(.district-art)::before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(270deg,#09222cea,transparent 95%)}
+.handset .turn-head:has(.district-art) h2,.handset .turn-head:has(.district-art) small {color:white}

@@ -42,7 +42,7 @@ async function refresh(){
   const key=JSON.stringify(s);
   if(key!==previous){
     if(s.me!=null && state && (s.offer?.buyer===s.me && !state.offer || s.auction?.actor===s.me && state.auction?.actor!==s.me))controllerPage='turn';
-    render(s);showEvents(state,s);previous=key;
+    render(s);syncScreenButton();showEvents(state,s);previous=key;
   }
   state=s;
 }
@@ -83,9 +83,21 @@ function menu(){
 function art(spy){
   return '<div aria-hidden="true" class="illustration '+(spy?'dossier':'deeds')+'"><i></i><i></i><i></i></div>';
 }
+function syncScreenButton(){
+  const button=view.querySelector('[data-screen]');
+  if(button)button.textContent=document.fullscreenElement?'خروج از تمام‌صفحه':'تمام‌صفحه';
+}
+document.addEventListener('fullscreenchange',syncScreenButton);
 if(room){document.querySelector('#crumb').textContent='ملاک باشی';poll();}else{menu();window.addEventListener('hashchange',menu);}
 view.addEventListener('keydown',e=>{if(e.key==='Enter'&&['name','code'].includes(e.target.id))view.querySelector('[data-action]').click();});
 view.onclick=async e=>{
+  if(e.target.closest('[data-screen]')){
+    try{
+      if(document.fullscreenElement)await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    }catch{notice.textContent='نمایش تمام‌صفحه در این مرورگر در دسترس نیست.'}
+    return;
+  }
   const page=e.target.closest('[data-page]')?.dataset.page;
   if(page && state?.me!=null){controllerPage=page;render(state);return;}
   const a=e.target.dataset.action;if(!a||busy)return;busy=true;notice.textContent='';

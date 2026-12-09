@@ -41,6 +41,7 @@ function action(r, p, a, data, token) {
 const server = http.createServer(async(req,res) => {
   const u = new URL(req.url,'http://localhost');
   const assets = {
+    '/districts.jpg':['image/jpeg','/districts.jpg'],
     '/spaces.webp':['image/webp','/spaces.webp'],
     '/tehran.webp':['image/webp','/tehran.webp'],
     '/shiraz.webp':['image/webp','/shiraz.webp'],

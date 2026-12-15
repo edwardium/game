@@ -1,3 +1,49 @@
+let soundContext;
+let tableAudio=false;
+let soundEnabled=true;
+try {soundEnabled=localStorage.getItem('malak-effects')!=='muted'} catch {}
+function soundReady(){
+  return tableAudio&&soundEnabled&&soundContext?.state==='running';
+}
+async function unlockGameSound(){
+  if(!tableAudio||!soundEnabled||soundReady())return;
+  if(!soundContext){
+    const Context=window.AudioContext||window.webkitAudioContext;
+    if(!Context)throw Error('Web Audio unavailable');
+    soundContext=new Context();
+    soundContext.addEventListener('statechange',updateSoundButton);
+  }
+  if(navigator.audioSession){
+    try {navigator.audioSession.type='playback'} catch {}
+  }
+  if(soundContext.state!=='running')await soundContext.resume();
+  updateSoundButton();
+}
+function preferSound(enabled){
+  soundEnabled=enabled;
+  try {localStorage.setItem('malak-effects',enabled?'on':'muted')} catch {}
+  updateSoundButton();
+}
+function gameSound(kind){
+  if(!soundReady()||document.hidden)return;
+  const patterns={
+    dice:[[0,780,.045],[.065,520,.045],[.13,930,.055],[.21,610,.075]],
+    step:[[0,460,.10],[.024,620,.055]],
+    jail:[[0,330,.18],[.16,247,.22],[.36,165,.36]]
+  };
+  for(const [delay,hz,duration] of patterns[kind]){
+    const oscillator=soundContext.createOscillator(),gain=soundContext.createGain();
+    const start=soundContext.currentTime+delay;
+    oscillator.type=kind==='jail'?'sine':'triangle';
+    oscillator.frequency.setValueAtTime(hz,start);
+    oscillator.frequency.exponentialRampToValueAtTime(hz*.56,start+duration);
+    gain.gain.setValueAtTime(.001,start);gain.gain.exponentialRampToValueAtTime(kind==='step'?.22:.28,start+.006);
+    gain.gain.exponentialRampToValueAtTime(.001,start+duration);
+    oscillator.connect(gain);gain.connect(soundContext.destination);
+    oscillator.onended=()=>{oscillator.disconnect();gain.disconnect()};
+    oscillator.start(start);oscillator.stop(start+duration);
+  }
+}
 let effectChain=Promise.resolve();
 function showEvents(before,after){
   if(!before||document.hidden)return;
@@ -17,7 +63,7 @@ async function effect(kind,html,anchor,frames,duration){
   try{
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const steps=reduced?[{opacity:1},{opacity:1}]:frames(el);
-    if(el.animate)await el.animate(steps,{duration:reduced?650:duration,easing:'ease-in-out',fill:'both'}).finished;
+    if(el.animate)await el.animate(steps,{duration,easing:'ease-in-out',fill:'both'}).finished;
     else await new Promise(resolve=>setTimeout(resolve,650));
   }finally{el.remove()}
 }
@@ -34,6 +80,7 @@ async function walkPiece(e,p){
   try{
     while(pos!==e.landed){
       pos=(pos+1)%40;const target=coords(pos);if(!target||document.hidden)break;
+      if(pos===e.landed||!matchMedia('(prefers-reduced-motion: reduce)').matches)gameSound('step');
       ghost.style.transform=target;
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
         square(pos)?.animate([{boxShadow:'inset 0 0 0 4px #ffcf52'},{boxShadow:'inset 0 0 0 0 transparent'}],650);
@@ -43,16 +90,42 @@ async function walkPiece(e,p){
     }
   }finally{ghost.remove();hidden.remove()}
 }
+async function revealCard(e,s,center){
+  const type=e.card?.type||s.tiles[e.landed]?.type;
+  if(!['chance','quest'].includes(type))return;
+  const title=type==='chance'?'شانس':'مأموریت محله';
+  const face=cardArt(type)+'<small>'+title+' · '+escape(s.players[e.actor].name)+'</small><strong>'+escape(e.card?.text||e.log)+'</strong>';
+  const stack=document.querySelector('[data-deck="'+type+'"]');
+  await effect('draw-card '+type,face,center,el=>{
+    const from=stack?.getBoundingClientRect(),to=el.getBoundingClientRect();
+    const dx=from?from.left+from.width/2-to.left-to.width/2:0;
+    const dy=from?from.top+from.height/2-to.top-to.height/2:35;
+    return [
+      {opacity:0,transform:'perspective(850px) translate('+dx+'px,'+dy+'px) rotateY(-100deg) scale(.3)'},
+      {opacity:1,transform:'perspective(850px) rotateY(8deg) scale(1.035)',offset:.18},
+      {opacity:1,transform:'none',offset:.27},{opacity:1,transform:'none',offset:.94},
+      {opacity:0,transform:'translateY(-8px)'}
+    ];
+  },3700);
+}
 async function animateEvent(e,s){
   const phone=s.me!=null,center=document.querySelector(phone?'.console':'.felt'),p=s.players[e.actor];
   const fade=()=>[{opacity:0,transform:'translateY(8px)'},{opacity:1,offset:.12},{opacity:1,offset:.86},{opacity:0,transform:'translateY(-8px)'}];
+  if(e.dice.length)gameSound('dice');
   if(e.dice.length)await effect('roll','<small>تاس '+escape(p.name)+'</small>'+dice({dice:e.dice}),center,fade,1550);
   if(!phone)await walkPiece(e,p);
-  if(e.landed!=null&&s.tiles[e.landed].type==='quest'&&(!phone||s.me===p.id)){
-    await effect('mission',cardArt('quest')+'<strong>مأموریت محله</strong><span>'+escape(e.log)+'</span>',document.querySelector(phone?'.console':'.felt'),fade,3400);
-  }
+  else if(e.landed!=null)gameSound('step');
+  if(e.jailed)gameSound('jail');
+  if(e.landed!=null&&(!phone||s.me===p.id))await revealCard(e,s,center);
+  const items=(e.amounts||[]).filter(item=>!phone||item.id===s.me);
+  await Promise.all([...new Set(items.map(item=>item.id))].map(id=>{
+    const history=items.filter(item=>item.id===id);
+    const anchor=phone?center:document.querySelector('[data-seat="'+id+'"]');
+    const net=history.reduce((sum,item)=>sum+item.amount,0);
+    const detail=history.map(item=>'<span>'+escape(receiptText(s,item))+'</span>').join('');
+    return effect('money receipt '+(net>=0?'gain':'loss'),detail,anchor,fade,Math.min(8000,3000+history.length*650));
+  }));
   if(phone)return;
-  await Promise.all(e.amounts.map(({id,amount})=>effect('money '+(amount>0?'gain':'loss'),'<small>'+escape(s.players[id].name)+'</small><b dir="ltr">'+(amount>0?'+':'−')+fa(Math.abs(amount))+' ◉</b>',document.querySelector('[data-seat="'+id+'"]'),fade,1700)));
   if(e.jailed)await effect('jailed',characters[p.avatar]+'<strong>'+escape(p.name)+'</strong><small>انتقال به '+escape(s.tiles[10].name)+'</small>',center,el=>{
     const jail=document.querySelector('[data-square="10"]').getBoundingClientRect(),origin=el.getBoundingClientRect();
     const dx=jail.left+jail.width/2-origin.left-origin.width/2,dy=jail.top+jail.height/2-origin.top-origin.height/2;

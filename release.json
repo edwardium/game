@@ -1,7 +1,35 @@
 {
-  "version": "1.8.0",
+  "version": "1.18.0",
   "games": [
     {"id":"spy","folder":"spy","name":"جاسوس","version":"1.0.0","port":8080,"digits":6,"query":"join"},
-    {"id":"malak","folder":"malak-bashi","name":"ملاک‌باشی","version":"1.5.0","port":4178,"digits":5,"query":"room"}
+    {"id":"malak","folder":"malak-bashi","name":"ملاک‌باشی","version":"1.7.3","port":4178,"digits":5,"query":"room"},
+    {"id":"ghazi","folder":"ghazi","name":"قاضی‌باشی","version":"1.0.0","port":4191,"digits":4,"query":"room"},
+    {"id":"naghash","folder":"naghash","name":"نقاش‌باشی","version":"1.0.0","port":4192,"digits":7,"query":"room"},
+    {"id":"bomb","folder":"bomb","name":"بمب ساعتی","version":"1.0.0","port":4193,"digits":8,"query":"room"},
+    {"id":"mission","folder":"mission","name":"مأمور مخفی","version":"1.0.0","port":4194,"digits":9,"query":"room"},
+    {"id":"haraj","folder":"haraj","name":"حراج‌باشی","version":"1.0.0","port":4195,"digits":10,"query":"room"},
+    {"id":"battle","folder":"battle","name":"نبرد دورهمی","version":"1.0.0","port":4196,"digits":11,"query":"room"},
+    {"id":"tank","folder":"tank","name":"تانک‌باشی","version":"1.0.0","port":4197,"digits":12,"query":"room"},
+    {"id":"tank2","folder":"tank2","name":"تانک ۲","version":"1.1.0","port":4198,"digits":3,"query":"room"},
+    {"id":"drift","folder":"drift","name":"ماشین‌باشی","version":"1.0.0","port":4210,"digits":6,"prefix":"D0","query":"room"},
+    {"id":"kooche","folder":"kooche","name":"گل‌کوچیک","version":"1.0.0","port":4211,"digits":6,"prefix":"D1","query":"room"},
+    {"id":"last","folder":"last","name":"آخری بمون","version":"1.0.0","port":4212,"digits":6,"prefix":"D2","query":"room"},
+    {"id":"kebab","folder":"kebab","name":"کباب‌باشی","version":"1.0.0","port":4213,"digits":6,"prefix":"D3","query":"room"},
+    {"id":"neon","folder":"neon","name":"میدان نئون","version":"1.0.0","port":4214,"digits":6,"prefix":"D4","query":"room"},
+    {"id":"express","folder":"express","name":"قطار آخر","version":"1.0.0","port":4215,"digits":6,"prefix":"D5","query":"room"},
+    {"id":"beat","folder":"beat","name":"آهنگ‌باز","version":"1.0.0","port":4216,"digits":6,"prefix":"D6","query":"room"},
+    {"id":"build","folder":"build","name":"برج‌باشی","version":"1.0.0","port":4217,"digits":6,"prefix":"D7","query":"room"},
+    {"id":"taxi","folder":"taxi","name":"مسافرکش","version":"1.0.0","port":4218,"digits":6,"prefix":"D8","query":"room"},
+    {"id":"dub","folder":"dub","name":"دوبله‌باشی","version":"1.0.0","port":4219,"digits":6,"prefix":"D9","query":"room"},
+    {"id":"mind","name":"ذهن‌خوان","folder":"mind","version":"1.0.0","port":4220,"digits":6,"prefix":"F0","query":"room"},
+    {"id":"midnight","name":"پروندهٔ نیمه‌شب","folder":"midnight","version":"1.0.0","port":4221,"digits":6,"prefix":"F1","query":"room"},
+    {"id":"trust","name":"اعتماد یا خیانت","folder":"trust","version":"1.0.0","port":4222,"digits":6,"prefix":"F2","query":"room"},
+    {"id":"isles","name":"جزیرهٔ گمشده","folder":"isles","version":"1.0.0","port":4223,"digits":6,"prefix":"F3","query":"room"},
+    {"id":"bluff","name":"دروغ‌باشی","folder":"bluff","version":"1.0.0","port":4224,"digits":6,"prefix":"F4","query":"room"},
+    {"id":"vault","name":"گاوصندوق","folder":"vault","version":"1.0.0","port":4225,"digits":6,"prefix":"F5","query":"room"},
+    {"id":"court","name":"پادشاه و وزیر","folder":"court","version":"1.0.0","port":4226,"digits":6,"prefix":"F6","query":"room"},
+    {"id":"mosaic","name":"رمز تصاویر","folder":"mosaic","version":"1.0.0","port":4227,"digits":6,"prefix":"F7","query":"room"},
+    {"id":"market","name":"سلطان بازار","folder":"market","version":"1.0.0","port":4228,"digits":6,"prefix":"F8","query":"room"},
+    {"id":"architect","name":"معمار خاموش","folder":"architect","version":"1.0.0","port":4229,"digits":6,"prefix":"F9","query":"room"}
   ]
 }

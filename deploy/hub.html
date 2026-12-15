@@ -1,14 +1,108 @@
-<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>دورهمی | انتخاب بازی</title>
-<style>@font-face{font-family:V;src:url(/font.woff2)}*{box-sizing:border-box}body{font:1.2rem V,sans-serif;background:#f6f3eb;color:#203e34;max-width:62rem;margin:6vh auto;padding:1.5rem}nav{display:flex;flex-wrap:wrap;gap:1rem;margin:2rem 0}a,button{background:#214e40;color:white;padding:1rem 2rem;text-decoration:none;border:0;border-radius:.8rem;font:inherit;cursor:pointer}nav a{font-size:clamp(1.4rem,4vw,3rem)}a:focus-visible,button:focus-visible,input:focus-visible{outline:5px solid #d99025;outline-offset:3px}input{font:inherit;width:10rem;padding:.7rem}label{display:block;margin-bottom:.6rem}</style>
-<h1>انتخاب بازی</h1><nav><!--games--></nav>
-<form><label for="code">کد روی تلویزیون</label><input id="code" inputmode="numeric" required> <button>پیوستن به بازی</button></form><p role="alert"></p>
-<script>
-const routes=/*routes*/{};
-document.querySelector('form').onsubmit=e=>{
- e.preventDefault();
- const code=document.querySelector('input').value.trim().replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
- const route=routes[code.length];
- if(!route||!/^\d+$/.test(code)){document.querySelector('[role=alert]').textContent='کد یکی از بازی‌های فعال را وارد کنید.';return;}
- const url=new URL(route[0]);url.searchParams.set(route[1],code);location.assign(url.href);
-};
-</script></html>
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10121f">
+<title>دورهمی | بازی‌های گروهی</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffcb43'/%3E%3Cg fill='%23101320'%3E%3Ccircle cx='8' cy='8' r='3'/%3E%3Ccircle cx='24' cy='24' r='3'/%3E%3Ccircle cx='16' cy='16' r='3'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/hub.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="pad" viewBox="0 0 24 24"><path d="M7.6 5.5c-3.1 0-4.3 2-5 5.2L1.5 16c-.7 3.2 2 4.7 4.2 2.8l3.1-3h6.4l3.1 3c2.2 1.9 4.9.4 4.2-2.8l-1.1-5.3c-.7-3.2-1.9-5.2-5-5.2H7.6Z"/><path d="M5.2 10.8h4.4m-2.2-2.2V13M15 12h.2M18 9.5h.2"/></symbol>
+  <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.4c0-2.5 2.8-4.3 6.5-4.3s6.5 1.8 6.5 4.3V20M15.5 4.7a3.5 3.5 0 0 1 0 6.6M18 14.7q3.5.8 3.5 4.8"/></symbol>
+  <symbol id="crown" viewBox="0 0 24 24"><path d="m2 6 5.6 4.2L12 3l4.4 7.2L22 6l-2.5 10h-15z" fill="currentColor"/><path d="M5.5 20h13"/></symbol>
+  <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21c0-4.5 3-7 7.5-7s7.5 2.5 7.5 7"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4a1 1 0 0 1 1.5-.9l13.3 8a1 1 0 0 1 0 1.8l-13.3 8A1 1 0 0 1 6 20z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="keypad" viewBox="0 0 24 24"><g stroke-width="3.5"><path d="M5.5 5.5h.01M12 5.5h.01M18.5 5.5h.01M5.5 12h.01M12 12h.01M18.5 12h.01M5.5 18.5h.01M12 18.5h.01M18.5 18.5h.01"/></g></symbol>
+</svg>
+<header>
+ <div class="wrap top">
+  <a class="brand" href="#games" aria-label="دورهمی، صفحهٔ اصلی">
+    <svg viewBox="0 0 52 52" aria-hidden="true"><g transform="rotate(13 26 26)">
+      <rect x="5" y="7" width="42" height="42" rx="12" fill="#e58a22"/>
+      <rect x="5" y="3" width="42" height="41" rx="12" fill="#ffce46"/>
+      <g fill="#121424"><circle cx="16" cy="14" r="3.65"/><circle cx="36" cy="14" r="3.65"/><circle cx="26" cy="23.5" r="3.65"/><circle cx="16" cy="33" r="3.65"/><circle cx="36" cy="33" r="3.65"/></g>
+    </g></svg>دورهمی
+  </a>
+  <nav class="tabs" aria-label="منوی اصلی">
+   <a href="#games" aria-current="page">بازی‌ها</a>
+   <a href="#about">درباره ما</a>
+   <a href="#subscription">اشتراک</a>
+  </nav>
+  <form id="join" novalidate>
+    <svg class="icon"><use href="#keypad"/></svg>
+    <input id="code" inputmode="text" autocapitalize="characters" autocomplete="off" placeholder="کد میز" aria-label="کد میز" aria-describedby="error" maxlength="24">
+    <button class="join-button">پیوستن به میز</button>
+    <output id="error" role="alert"></output>
+  </form>
+  <a class="login" href="#login"><svg class="icon"><use href="#person"/></svg>ورود</a>
+ </div>
+</header>
+<main class="wrap">
+ <section id="games" class="page">
+  <section id="featured" aria-label="بازی‌های برتر" aria-roledescription="اسلایدر" hidden>
+    <div id="slides"></div>
+    <div class="arrows" dir="ltr">
+      <button id="next" aria-label="بازی برتر بعدی"><svg class="icon"><use href="#left"/></svg></button>
+      <button id="prev" aria-label="بازی برتر قبلی"><svg class="icon reverse"><use href="#left"/></svg></button>
+    </div>
+    <div id="dots"></div>
+    <div class="sr" id="announce" aria-live="polite"></div>
+  </section>
+  <section aria-labelledby="galleryTitle" class="collection">
+   <div class="heading">
+    <h2 id="galleryTitle"><svg class="icon"><use href="#pad"/></svg>همهٔ بازی‌ها</h2>
+    <div class="filters">
+     <button id="find" aria-label="جست‌وجوی بازی" aria-expanded="false" aria-controls="searchBox"><svg class="icon"><use href="#search"/></svg></button>
+     <label id="number"><svg class="icon"><use href="#people"/></svg><span>تعداد بازیکن‌ها</span><svg class="icon"><use href="#down"/></svg>
+       <select id="group" aria-label="تعداد بازیکن‌ها"><option value="">همهٔ تعدادها</option></select>
+     </label>
+    </div>
+   </div>
+   <div class="extra">
+    <select id="stylePick" aria-label="سبک بازی"><option value="">همهٔ سبک‌ها</option><option value="thinking">فکری و استراتژیک</option></select>
+    <select id="timePick" aria-label="زمان بازی"><option value="">زمان بازی</option><option value="3">تا ۳ دقیقه</option><option value="10">تا ۱۰ دقیقه</option><option value="30">تا ۳۰ دقیقه</option><option value="45">تا ۴۵ دقیقه</option></select>
+    <button id="lucky">⚄ بازی شانسی</button>
+    <button id="showParty">🏆 لیگ و مهمانی</button>
+    <button id="light" aria-pressed="false">حالت سبک</button>
+   </div>
+   <div id="searchBox" hidden>
+    <svg class="icon"><use href="#search"/></svg>
+    <input type="search" id="query" placeholder="اسم بازی رو جست‌وجو کن" aria-label="اسم بازی" autocomplete="off">
+    <button aria-label="بستن جست‌وجو" id="closeSearch"><svg class="icon"><use href="#x"/></svg></button>
+   </div>
+   <div id="grid"><!--games--></div>
+   <div id="empty" hidden><p>با این انتخاب بازی‌ای پیدا نشد.</p><button class="action" id="clear">نمایش همهٔ بازی‌ها</button></div>
+  </section>
+ </section>
+ <section id="about" class="page info" hidden>
+   <svg class="icon"><use href="#pad"/></svg>
+   <h1>دربارهٔ دورهمی</h1>
+   <p>دورهمی مجموعه‌ای از بازی‌های گروهی فارسیه. تلویزیون یا لپ‌تاپ رو وسط جمع بذارید و با گوشی‌هاتون بازی کنید.</p>
+   <ol><li>روی صفحهٔ بزرگ، بازی دلخواهتون رو انتخاب کنید.</li>
+       <li>میز بسازید و کد روی صفحه رو به بقیه نشون بدید.</li>
+       <li>هر نفر با گوشی بارکد رو اسکن کنه یا کد میز رو بالای همین صفحه وارد کنه.</li></ol>
+   <a class="action" href="#games">انتخاب بازی</a>
+ </section>
+ <section id="subscription" class="page info" hidden>
+  <svg class="icon"><use href="#crown"/></svg>
+  <h1>اشتراک</h1><p>به‌زودی می‌تونی طرح‌های اشتراک دورهمی رو اینجا ببینی. فعلاً برای بازی به اشتراک نیاز نداری.</p>
+  <a class="action" href="#games">رفتن به بازی‌ها</a>
+ </section>
+ <section id="login" class="page info" hidden>
+  <svg class="icon"><use href="#person"/></svg>
+  <h1>ورود به حساب</h1><p>ورود به حساب کاربری به‌زودی فعال می‌شه. برای پیوستن به دوستانت، کد میز رو وارد کن.</p>
+  <button class="action" id="focusCode">وارد کردن کد میز</button>
+ </section>
+</main>
+<script>const routes=/*routes*/{};</script>
+<script src="/hub.js"></script>
+</body>
+</html>

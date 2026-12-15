@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const { randomUUID, randomInt } = require('node:crypto');
 const rooms = new Map();
-const {cities,board,play,stock,liquidationValue}=require('./rules.cjs');
+const {openingRoll,cities,board,play,stock,liquidationValue}=require('./rules.cjs');
 const port = Number(process.env.PORT || 4178);
 const interfaces = Object.entries(os.networkInterfaces()).sort(([a],[b]) =>
   Number(/wi-fi|wlan|wireless/i.test(b)) - Number(/wi-fi|wlan|wireless/i.test(a)));
@@ -24,17 +24,29 @@ function action(r, p, a, data, token) {
   }
   if (a === 'start') {
     check(token === r.host && r.phase === 'lobby' && r.players.length >= 2,'برای شروع دو بازیکن لازم است');
-    r.turn = randomInt(r.players.length); r.phase = 'roll'; return;
+    r.phase='opening';
+    r.opening={round:1,pending:r.players.map(x=>x.id),rolls:r.players.map(()=>[])};
+    return;
+  }
+  if(r.phase==='opening'){
+    check(a==='openingRoll','ابتدا تاس تعیین نوبت را بریزید');
+    openingRoll(r,p,data.round);return;
   }
   check(r.phase !== "lobby","بازی شروع نشده");
-  const balances=r.players.map(player=>player.money);
+  const receipts=[];
   const wasInJail=p?.jail!=null;
   const from=p?.pos;
-  const movement=play(r,p,a,data);
-  const amounts=r.players.map((player,id)=>({id,amount:player.money-balances[id]})).filter(change=>change.amount);
+  let movement;
+  r.receipts=receipts;
+  try {movement=play(r,p,a,data)} finally {delete r.receipts}
+  const amounts=receipts;
   const jailed=a==='roll'&&p.jail===0&&(!wasInJail||r.log.includes('انتقال به'));
   if(a==='roll'||amounts.length||jailed){
-    r.events.push({id:++r.eventId,actor:p.id,dice:a==='roll'?[...r.dice]:[],amounts,jailed,from,to:p.pos,landed:movement?.landed,log:r.log});
+    r.events.push({id:++r.eventId,actor:p.id,dice:a==='roll'?[...r.dice]:[],amounts,card:movement?.card,jailed,from,to:p.pos,landed:movement?.landed,log:r.log});
+    if(movement?.card){
+      r.lastCards??={};
+      r.lastCards[movement.card.type]=r.events.at(-1);
+    }
     if(r.events.length>32)r.events.shift();
   }
 }
@@ -53,6 +65,17 @@ const server = http.createServer(async(req,res) => {
     '/qr.js':['text/javascript','/../spy/wwwroot/vendor/qrcode.js'],
     '/vazirmatn.woff2':['font/woff2','/../spy/wwwroot/fonts/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2']
   };
+  if(u.pathname==='/table-music.wav'){
+    const file=__dirname+'/table-music.wav',size=fs.statSync(file).size;
+    const match=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'');
+    const start=match?Number(match[1]):0,end=match&&match[2]?Math.min(size-1,Number(match[2])):size-1;
+    if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+size});return res.end()}
+    res.setHeader('Accept-Ranges','bytes');res.setHeader('Content-Type','audio/wav');
+    res.setHeader('Content-Length',end-start+1);
+    if(match){res.statusCode=206;res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+size)}
+    if(req.method==='HEAD')return res.end();
+    return fs.createReadStream(file,{start,end}).pipe(res);
+  }
   if (Object.hasOwn(assets,u.pathname)) {
     const [type,file] = assets[u.pathname];
     res.setHeader('Content-Type',type);
@@ -60,7 +83,8 @@ const server = http.createServer(async(req,res) => {
   }
   if (u.pathname === '/') {
     res.setHeader('Content-Type','text/html; charset=utf-8');
-    return res.end(fs.readFileSync(__dirname+'/index.html'));
+    const page = fs.readFileSync(__dirname+'/index.html','utf8');
+    return res.end(process.env.DORHAMI_HUB === '1' ? page.replace('<html ', '<html data-hub="4200" ') : page);
   }
   res.setHeader('Content-Type','application/json; charset=utf-8');
   res.setHeader('Cache-Control','no-store');

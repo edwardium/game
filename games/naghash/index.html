@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#303bc0">
+  <title>نقاش‌باشی | دورهمی</title>
+  <link rel="icon" href="/cat.svg">
+  <link rel="stylesheet" href="/game.css">
+  <script defer src="/qrcode.js"></script>
+  <script defer src="/game.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/" aria-label="خانهٔ نقاش‌باشی">
+      <svg viewBox="0 0 42 42" width="40" fill="none" stroke="#181943" stroke-width="2.5" stroke-linejoin="round"><path fill="#ffdf53" d="M5 38 8 24 29 3Q36 3 39 13L18 34Z"/><path fill="#fff" d="M5 38 8 24 18 34Z"/><path d="m6 31 5 5M24 8l10 10M13 29l16-16"/></svg>
+      دورهمی
+    </a>
+    <div id="identity"></div>
+    <button class="lite" id="help"><b>؟</b> راهنمای بازی</button>
+  </header>
+  <main id="app"></main>
+  <div id="offline" role="status" hidden>ارتباط قطع شد، در حال اتصال دوباره…</div>
+  <div id="toast" role="alert" hidden></div>
+  <dialog id="rules">
+    <h2>چطور بازی کنیم؟</h2>
+    <ol>
+      <li>روی تلویزیون میز بسازید. هر کدام با گوشی کد را اسکن کنید و نامتان را بنویسید.</li>
+      <li>هر نفر یک جملهٔ بامزه می‌نویسد. وقتی همه فرستادند، دفترها یک نفر می‌چرخند.</li>
+      <li>جمله را بدون نوشتن کلمه نقاشی کنید. نفر بعد فقط نقاشی را می‌بیند و یک جمله حدس می‌زند.</li>
+      <li>این کار ادامه دارد تا هر دفتر از دست همه بگذرد. آخرش تغییرات را با هم روی تلویزیون تماشا کنید!</li>
+    </ol>
+    <p>۴ تا ۱۶ نفر، هر نفر یک گوشی. زمان آزاد است و بازی امتیاز ندارد.</p>
+    <form method="dialog"><button class="primary">فهمیدم</button></form>
+  </dialog>
+  <dialog id="confirm">
+    <h2 id="question"></h2>
+    <form method="dialog" class="row"><button value="no" class="secondary">انصراف</button><button value="yes" class="primary">تأیید</button></form>
+  </dialog>
+</body>
+</html>

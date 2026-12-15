@@ -1,0 +1,43 @@
+<!doctype html>
+<html dir="rtl" lang="fa">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#072a30">
+  <title>حراج‌باشی | دورهمی</title>
+  <link rel="icon" href="/case.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/qrcode.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="hammer" viewBox="0 0 24 24"><path d="m3 10 8-8 7 7-8 8zM2 9l9 9M10 1l9 9M14 13l7.5 7.5M2 22h11"/></symbol>
+    <symbol id="tv" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M7 21h10M12 18v3"/></symbol>
+    <symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+    <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="people" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M2 21v-2q0-5 8-5t8 5v2M17 5a4 4 0 0 1 0 7m2 3q3 1 3 6"/></symbol>
+  </svg>
+  <header>
+    <a class="brand" href="/"><svg><use href="#hammer"/></svg><span>دورهمی</span></a>
+    <nav>
+      <button class="plain" data-do="rules"><svg><use href="#book"/></svg>روش بازی</button>
+      <button class="plain" id="screen" data-do="screen" aria-label="تمام‌صفحه"><svg><use href="#full"/></svg></button>
+    </nav>
+  </header>
+  <main id="app"></main>
+  <dialog id="rules" aria-labelledby="how">
+    <h2 id="how">روش بازی</h2>
+    <ol>
+      <li>میز را روی تلویزیون بسازید. هر نفر با گوشی خودش وارد شود و با ۱۰۰ سکه شروع کند.</li>
+      <li>هر چمدان یک عتیقه دارد. بازهٔ خصوصی هر نفر درست است. دربارهٔ آن حرف بزنید یا با یک ادعای ساختگی بقیه را گمراه کنید.</li>
+      <li>میزبان که حراج را باز کرد، ۴۵ ثانیه فرصت دارید. یک پیشنهاد قطعی تا سقف پول نقد بدهید. صفر یا سکوت یعنی انصراف.</li>
+      <li>بالاترین پیشنهاد مثبت برنده است. در تساوی قرعه می‌کشیم. فقط خریدار پول می‌دهد و عتیقه را تا پایان نگه می‌دارد.</li>
+      <li>ثروت برابر است با پول نقد به‌علاوهٔ ارزش عتیقه‌ها. بیشترین ثروت برنده است. هم‌امتیازها رتبهٔ مشترک می‌گیرند.</li>
+    </ol>
+    <form method="dialog"><button class="primary">فهمیدم</button></form>
+  </dialog>
+  <div id="notice" role="alert" hidden></div>
+</body>
+</html>
